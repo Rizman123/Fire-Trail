@@ -1,50 +1,71 @@
+<div align="center">
+
 # 🔥 FireTrail
 
 **Turn your cursor into fire, lightning, ice, and more.**
-FireTrail is a fully customizable animated trail overlay for Windows that lives above every window on your screen.
+
+FireTrail is a fully customizable animated cursor trail overlay for Windows.
+It runs silently in the background, painting stunning particle effects behind every move you make — above every window, every tab, every game.
+
+![Platform](https://img.shields.io/badge/platform-Windows-blue?style=flat-square)
+![Electron](https://img.shields.io/badge/built%20with-Electron-47848F?style=flat-square&logo=electron)
+![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+
+</div>
 
 ---
 
-- Leave your cursor trail behind in 13 stunning effects — fire, plasma, ice, lightning, ghost, ribbon, nebula, and more
-- Runs as a transparent overlay that stays above every window, even the taskbar
-- Fully customizable — tweak colors, speed, particle count, burst effects, and cursor themes
-- Smart auto-clicker detection pauses the trail when it gets in the way
-- Lightweight and optimized for low-end PCs with adaptive quality scaling
-- One-click screenshot captures your trail in action
+## ✨ What It Does
+
+- Leave a trail of fire, plasma, ice, lightning, ghost, ribbon, nebula, and 6 more effects behind your cursor — in real time
+- Renders as a transparent fullscreen overlay that stays above every window, including the taskbar
+- Fully customizable — colors, speed, size, particle count, burst effects, and cursor themes, all in one clean control panel
+- Smart auto-clicker detection automatically pauses the trail so it never gets in your way
+- Adaptive quality scaling keeps things smooth even on low-end PCs
+- Press `Ctrl + Shift + P` to screenshot your trail in action
 
 ---
 
-## Effects
+## 🎨 Effects
 
-| Effect | Description |
+| Effect | Vibe |
 |---|---|
-| Fire | Classic rising flame particles |
-| Plasma | Electric neon energy |
-| Ice | Crystalline frost shards |
-| Lightning | Crackling electric arcs |
-| Toxic | Bubbling green poison |
-| Snow | Gentle drifting snowflakes |
-| Galaxy | Swirling cosmic stars |
-| Blood | Dark crimson droplets |
-| Confetti | Celebratory color burst |
-| Ghost | Soft fading wisps |
-| Ribbon | Ink-like trails that thicken when slow |
-| Particle | Luminous scattering sparks |
-| Nebula | Dual-toned cosmic dust |
+| 🔥 Fire | Classic rising flame particles |
+| ⚡ Plasma | Electric neon energy that crackles and pulses |
+| ❄️ Ice | Crystalline frost shards that drift and shatter |
+| 🌩️ Lightning | Jagged electric arcs that snap across the screen |
+| ☣️ Toxic | Bubbling green poison that oozes behind you |
+| ❄️ Snow | Gentle snowflakes that drift softly downward |
+| 🌌 Galaxy | Swirling cosmic stars pulled into your wake |
+| 🩸 Blood | Dark crimson droplets that splatter and fade |
+| 🎉 Confetti | Explosive bursts of celebratory color |
+| 👻 Ghost | Soft wisps that fade like breath on glass |
+| 🎀 Ribbon | Ink-like ribbons that thicken when slow, sharpen when fast |
+| ✨ Particle | Luminous sparks that scatter and dissolve |
+| 🌠 Nebula | Dual-toned cosmic dust that blooms across the void |
 
 ---
 
-## Getting Started
+## 🚀 Getting Started
 
-1. Download the latest release
-2. Run `FireTrail.exe`
-3. Pick your effect and customize to your taste
-4. The trail follows your cursor everywhere — no setup required
+**1.** Download the latest release from the [Releases](../../releases) page
+
+**2.** Extract and run `FireTrail.exe`
+
+**3.** Pick your effect from the control panel and customize to your taste
+
+**4.** The trail follows your cursor everywhere — no installation, no setup required
 
 ---
 
-## Built With
+## 🛠️ Built With
 
-- [Electron](https://www.electronjs.org/) — cross-platform desktop framework
+- [Electron](https://www.electronjs.org/) — transparent overlay window
 - HTML5 Canvas — hardware-accelerated particle rendering
-- Windows Win32 API — transparent overlay and cursor detection
+- Windows Win32 API — system-level cursor tracking and overlay control
+
+---
+
+<div align="center">
+Made with 🔥 by Rizwan
+</div>
