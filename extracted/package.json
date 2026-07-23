@@ -1,0 +1,9 @@
+{
+  "name": "fire-trail",
+  "version": "1.0.0",
+  "main": "main.js",
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "@electron/packager": "^20.0.0"
+  }
+}

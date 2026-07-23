@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; }
+  body { background: transparent; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d', { alpha: true, desynchronized: true });
+const W      = canvas.width  = window.innerWidth;
+const H      = canvas.height = window.innerHeight;
+
+// Exact opaque pixel coords relative to cursor hotspot (parsed from wib.ani)
+// Hotspot=(6,0)  Centroid=(6.6, 16.2)  406 pixels
+const CURSOR_PX = [
+[-1,0],[0,0],[-2,1],[-1,1],[0,1],[-3,2],[-2,2],[-1,2],[0,2],[-4,3],[-3,3],[-2,3],
+[-1,3],[0,3],[-5,4],[-4,4],[-3,4],[-2,4],[-1,4],[0,4],[-5,5],[-4,5],[-3,5],[-2,5],
+[-1,5],[0,5],[-5,6],[-4,6],[-3,6],[-2,6],[-1,6],[0,6],[1,6],[-6,7],[-5,7],[-4,7],
+[-3,7],[-2,7],[-1,7],[0,7],[1,7],[2,7],[3,7],[4,7],[5,7],[6,7],[-6,8],[-5,8],
+[-4,8],[-3,8],[-2,8],[-1,8],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,8],[-6,9],
+[-5,9],[-4,9],[-3,9],[-2,9],[-1,9],[0,9],[1,9],[2,9],[3,9],[4,9],[5,9],[6,9],
+[-6,10],[-5,10],[-4,10],[-3,10],[-2,10],[-1,10],[0,10],[1,10],[2,10],[3,10],[4,10],[5,10],
+[6,10],[7,10],[8,10],[9,10],[-6,11],[-5,11],[-4,11],[-3,11],[-2,11],[-1,11],[0,11],[1,11],
+[2,11],[3,11],[4,11],[5,11],[6,11],[7,11],[8,11],[9,11],[-6,12],[-5,12],[-4,12],[-3,12],
+[-2,12],[-1,12],[0,12],[1,12],[2,12],[3,12],[4,12],[5,12],[6,12],[7,12],[8,12],[9,12],
+[-6,13],[-5,13],[-4,13],[-3,13],[-2,13],[-1,13],[0,13],[1,13],[2,13],[3,13],[4,13],[5,13],
+[6,13],[7,13],[8,13],[9,13],[10,13],[13,13],[14,13],[15,13],[-6,14],[-5,14],[-4,14],[-3,14],
+[-2,14],[-1,14],[0,14],[1,14],[2,14],[3,14],[4,14],[5,14],[6,14],[7,14],[8,14],[9,14],
+[10,14],[11,14],[12,14],[13,14],[14,14],[15,14],[16,14],[-6,15],[-5,15],[-4,15],[-3,15],[-2,15],
+[-1,15],[0,15],[1,15],[2,15],[3,15],[4,15],[5,15],[6,15],[7,15],[8,15],[9,15],[10,15],
+[11,15],[12,15],[13,15],[14,15],[15,15],[16,15],[17,15],[-6,16],[-5,16],[-4,16],[-3,16],[-2,16],
+[-1,16],[2,16],[3,16],[4,16],[5,16],[6,16],[7,16],[8,16],[9,16],[10,16],[11,16],[12,16],
+[13,16],[14,16],[15,16],[16,16],[17,16],[18,16],[-6,17],[-5,17],[-4,17],[-3,17],[-2,17],[2,17],
+[3,17],[4,17],[5,17],[6,17],[7,17],[8,17],[9,17],[10,17],[11,17],[12,17],[13,17],[14,17],
+[15,17],[16,17],[17,17],[18,17],[-5,18],[-4,18],[-3,18],[-2,18],[2,18],[3,18],[4,18],[5,18],
+[6,18],[7,18],[8,18],[9,18],[10,18],[11,18],[12,18],[13,18],[14,18],[15,18],[16,18],[17,18],
+[18,18],[-5,19],[-4,19],[-3,19],[-2,19],[2,19],[3,19],[4,19],[5,19],[6,19],[7,19],[8,19],
+[9,19],[10,19],[11,19],[12,19],[13,19],[14,19],[15,19],[16,19],[17,19],[18,19],[-5,20],[-4,20],
+[-3,20],[-2,20],[2,20],[3,20],[4,20],[5,20],[6,20],[7,20],[8,20],[9,20],[10,20],[11,20],
+[12,20],[13,20],[14,20],[15,20],[16,20],[17,20],[18,20],[-4,21],[-3,21],[-2,21],[2,21],[3,21],
+[7,21],[8,21],[9,21],[10,21],[11,21],[12,21],[13,21],[14,21],[15,21],[16,21],[17,21],[18,21],
+[-3,22],[-2,22],[8,22],[9,22],[10,22],[11,22],[12,22],[13,22],[14,22],[15,22],[16,22],[17,22],
+[18,22],[19,22],[24,22],[6,23],[7,23],[8,23],[9,23],[10,23],[11,23],[12,23],[17,23],[18,23],
+[19,23],[20,23],[24,23],[25,23],[6,24],[7,24],[8,24],[9,24],[10,24],[11,24],[12,24],[18,24],
+[19,24],[20,24],[21,24],[22,24],[24,24],[25,24],[6,25],[7,25],[8,25],[9,25],[10,25],[11,25],
+[19,25],[20,25],[21,25],[22,25],[23,25],[24,25],[25,25],[7,26],[8,26],[9,26],[10,26],[11,26],
+[20,26],[21,26],[22,26],[23,26],[24,26],[25,26],[8,27],[9,27],[10,27],[11,27],[22,27],[23,27],
+[24,27],[25,27],[9,28],[10,28],[11,28],[12,28],[23,28],[24,28],[25,28],[10,29],[11,29],[12,29],
+[13,29],[23,29],[24,29],[25,29],[11,30],[12,30],[13,30],[24,30],[25,30],[25,31]
+];
+let PX_LEN = CURSOR_PX.length;
+const DEFAULT_CURSOR_PX = CURSOR_PX.slice();
+
+// Centroid of cursor shape relative to hotspot — used as convergence centre
+const CX_OFF = 6.6;
+
+const MAX       = 10000;
+const particles = [];
+
+// Live-tunable effect settings (updated via IPC from settings UI)
+let settings = { size: 1, density: 1, spread: 0, opacity: 1, length: 1, rise: 1 };
+let effectType = 'fire';           // 'fire' | 'toxic' | 'plasma' | 'lightning' | 'ice'
+let trail = [];                    // {x,y,life} recent cursor path (lightning streak)
+let lastTX = -1, lastTY = -1;      // last recorded trail point
+let orbitPhase = 0;                // rotation of the lightning orbit rings
+const drips = [];                  // toxic falling drops
+
+const CONFETTI_COLORS = ['#ff3370','#ff8800','#ffe000','#00e050','#00b0ff','#aa00ff','#ff55aa'];
+let maxParticles = 2000;
+let targetFPS = 60;
+let showFPS = false;
+let fpsCount = 0, fpsDisplay = 0;
+let lastFrameTimestamp = 0;
+setInterval(() => { fpsDisplay = fpsCount; adaptiveQuality(fpsCount); fpsCount = 0; }, 1000);
+
+// Adaptive quality: auto-drop particle limit when FPS stays low
+let _fpsHistory = [], _adaptiveTick = 0;
+function adaptiveQuality(fps) {
+  _fpsHistory.push(fps);
+  if (_fpsHistory.length > 5) _fpsHistory.shift();
+  if (++_adaptiveTick < 5) return;
+  _adaptiveTick = 0;
+  const avg = _fpsHistory.reduce((a, b) => a + b, 0) / _fpsHistory.length;
+  if (avg < 35 && maxParticles > 150) {
+    maxParticles = Math.max(150, (maxParticles * 0.8) | 0);
+  }
+}
+
+// Pre-render a radial gradient sprite for each tier — sharp centre, transparent edge
+function makeSprite(col, size) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+  g.addColorStop(0,   col.replace('rgb(', 'rgba(').replace(')', ', 1)'));
+  g.addColorStop(0.4, col.replace('rgb(', 'rgba(').replace(')', ', 0.6)'));
+  g.addColorStop(1,   col.replace('rgb(', 'rgba(').replace(')', ', 0)'));
+  x.fillStyle = g;
+  x.fillRect(0, 0, size, size);
+  return c;
+}
+let SPRITES = [];
+
+class Particle {
+  constructor(x, y) {
+    const px    = CURSOR_PX[Math.floor(Math.random() * PX_LEN)];
+    const s     = settings.spread / 10;
+    this.cx     = x + CX_OFF;
+    this.x      = x + px[0] * s;
+    this.y      = y + px[1] * s;
+    this.life   = 1;
+    this.wobble = (Math.random() - 0.5) * 0.08;
+    this.type   = effectType;
+    if (effectType === 'ice') {
+      this.vx    = (Math.random() - 0.5) * 1.4;
+      this.vy    = Math.random() * 0.4 - 0.2;
+      this.decay = (Math.random() * 0.010 + 0.010) / settings.length;
+      this.size  = (Math.random() * 2.5 + 1.5) * settings.size;
+    } else if (effectType === 'plasma') {
+      this.vx    = (Math.random() - 0.5) * 0.8;
+      this.vy    = -(Math.random() * 1.2 + 0.8) * settings.rise;
+      this.decay = (Math.random() * 0.020 + 0.030) / settings.length;
+      this.size  = (Math.random() * 3 + 3) * settings.size;
+    } else if (effectType === 'snow') {
+      this.vx    = (Math.random() - 0.5) * 0.6;
+      this.vy    = (0.8 + Math.random() * 0.8) * settings.rise;
+      this.phase = Math.random() * Math.PI * 2;
+      this.decay = (Math.random() * 0.006 + 0.004) / settings.length;
+      this.size  = (Math.random() * 3 + 1.5) * settings.size;
+    } else if (effectType === 'galaxy') {
+      const ang  = Math.random() * Math.PI * 2;
+      const spd  = (Math.random() * 0.5 + 0.2) * settings.rise;
+      this.vx    = Math.cos(ang) * spd;
+      this.vy    = Math.sin(ang) * spd;
+      this.hue   = Math.random() * 360;
+      this.decay = (Math.random() * 0.008 + 0.006) / settings.length;
+      this.size  = (Math.random() * 4 + 2) * settings.size;
+    } else if (effectType === 'blood') {
+      this.vx    = (Math.random() - 0.5) * 2.5;
+      this.vy    = -(0.5 + Math.random() * 2) * settings.rise;
+      this.decay = (Math.random() * 0.012 + 0.012) / settings.length;
+      this.size  = (Math.random() * 3 + 2) * settings.size;
+    } else if (effectType === 'confetti') {
+      const ang  = Math.random() * Math.PI * 2;
+      const spd  = (1 + Math.random() * 2) * settings.rise;
+      this.vx    = Math.cos(ang) * spd * 0.5 + (Math.random() - 0.5) * 1.5;
+      this.vy    = Math.sin(ang) * spd - 2.5 * settings.rise;
+      this.spin  = (Math.random() - 0.5) * 0.25;
+      this.angle = Math.random() * Math.PI * 2;
+      this.color = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+      this.decay = (Math.random() * 0.008 + 0.008) / settings.length;
+      this.size  = (Math.random() * 3 + 2) * settings.size;
+    } else if (effectType === 'ghost') {
+      const ang  = Math.random() * Math.PI * 2;
+      const spd  = (Math.random() * 0.3 + 0.05) * settings.rise;
+      this.vx    = Math.cos(ang) * spd;
+      this.vy    = Math.sin(ang) * spd * 0.5 - 0.12 * settings.rise;
+      this.decay = (Math.random() * 0.003 + 0.003) / settings.length;
+      this.size  = (Math.random() * 8 + 5) * settings.size;
+    } else if (effectType === 'particle') {
+      const ang  = Math.random() * Math.PI * 2;
+      const spd  = (2.5 + Math.random() * 3) * settings.rise;
+      this.vx    = Math.cos(ang) * spd;
+      this.vy    = Math.sin(ang) * spd;
+      this.angle = Math.random() * Math.PI;
+      this.spin  = (Math.random() - 0.5) * 0.35;
+      this.decay = (Math.random() * 0.04 + 0.04) / settings.length;
+      this.size  = (Math.random() * 2 + 1) * settings.size;
+    } else if (effectType === 'nebula') {
+      const ang  = Math.random() * Math.PI * 2;
+      const spd  = (Math.random() * 0.35 + 0.08) * settings.rise;
+      this.vx    = Math.cos(ang) * spd;
+      this.vy    = Math.sin(ang) * spd;
+      this.decay = (Math.random() * 0.004 + 0.003) / settings.length;
+      this.size  = (Math.random() * 7 + 4) * settings.size;
+      this.isNebulaPurple = Math.random() < 0.4;
+    } else {
+      this.vx    = (Math.random() - 0.5) * 1.2;
+      this.vy    = -(Math.random() * 2.0 + 1.5) * settings.rise;
+      this.decay = (Math.random() * 0.025 + 0.035) / settings.length;
+      this.size  = (Math.random() * 4 + 3) * settings.size;
+    }
+  }
+  update() {
+    const t = this.type;
+    if (t === 'ice') {
+      this.vy += 0.035 * settings.rise;
+      this.vx *= 0.97;
+      this.x  += this.vx; this.y  += this.vy;
+      this.life -= this.decay;
+    } else if (t === 'plasma') {
+      this.vx += (Math.random() - 0.5) * 0.06;
+      this.vx *= 0.96; this.vy *= 0.985;
+      this.x  += this.vx; this.y  += this.vy;
+      this.life -= this.decay;
+    } else if (t === 'snow') {
+      this.phase += 0.04;
+      this.vx += Math.sin(this.phase) * 0.025;
+      this.vy += 0.03 * settings.rise;
+      this.vx *= 0.985;
+      this.x  += this.vx; this.y  += this.vy;
+      this.life -= this.decay;
+    } else if (t === 'galaxy') {
+      this.vx *= 0.992; this.vy *= 0.992;
+      this.vx += (Math.random() - 0.5) * 0.03;
+      this.x  += this.vx; this.y  += this.vy;
+      this.life -= this.decay;
+    } else if (t === 'blood') {
+      this.vy += 0.28;
+      this.vx *= 0.96;
+      this.x  += this.vx; this.y  += this.vy;
+      this.life -= this.decay;
+    } else if (t === 'confetti') {
+      this.vy += 0.12;
+      this.vx *= 0.98;
+      this.angle += this.spin;
+      this.x  += this.vx; this.y  += this.vy;
+      this.life -= this.decay;
+    } else if (t === 'ghost') {
+      this.vx *= 0.988; this.vy *= 0.988;
+      this.vx += (Math.random() - 0.5) * 0.012;
+      this.vy += (Math.random() - 0.5) * 0.012;
+      this.x  += this.vx; this.y += this.vy;
+      this.life -= this.decay;
+    } else if (t === 'particle') {
+      this.vx *= 0.87; this.vy *= 0.87;
+      this.angle += this.spin;
+      this.x  += this.vx; this.y += this.vy;
+      this.life -= this.decay;
+    } else if (t === 'nebula') {
+      this.vx *= 0.994; this.vy *= 0.994;
+      this.vx += (Math.random() - 0.5) * 0.012;
+      this.x  += this.vx; this.y += this.vy;
+      this.life -= this.decay;
+    } else {
+      this.wobble += (Math.random() - 0.5) * 0.04;
+      this.wobble *= 0.92;
+      this.vx += this.wobble;
+      this.vx += (this.cx - this.x) * 0.015;
+      this.vx *= 0.88; this.vy *= 0.984;
+      this.x  += this.vx; this.y  += this.vy;
+      this.life -= this.decay;
+    }
+  }
+}
+
+// Toxic dripping drop — detaches from the flame and falls under gravity
+class Drip {
+  constructor(x, y) {
+    this.x = x + (Math.random() - 0.5) * 12;
+    this.y = y + Math.random() * 8;
+    this.vx = (Math.random() - 0.5) * 0.5;
+    this.vy = Math.random() * 0.4 + 0.2;
+    this.life = 1;
+    this.decay = Math.random() * 0.005 + 0.005;
+    this.size = (Math.random() * 2 + 2) * settings.size;
+  }
+  update() {
+    this.vy += 0.05;                                   // gravity accelerates the fall
+    this.x += this.vx;
+    this.y += this.vy;
+    this.life -= this.decay;
+  }
+}
+
+let curX = -1, curY = -1;
+let prevX = -1, prevY = -1;
+let lastMouseMove = 0;
+
+function spawnTrail(x, y) {
+  if (prevX < 0) { prevX = x; prevY = y; }
+  if (effectType === 'ribbon' || effectType === 'ghost') {
+    // history managed inside drawRibbon / drawGhost per frame
+  } else if (effectType !== 'lightning') {
+    const dx = x - prevX, dy = y - prevY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > 0) {
+      const steps = Math.max(1, Math.round(dist / 4));
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        const n = Math.max(1, Math.round(3 * settings.density));
+        for (let i = 0; i < n && particles.length < maxParticles; i++)
+          particles.push(new Particle(prevX + dx * t, prevY + dy * t));
+      }
+    }
+  }
+  curX = x; curY = y;
+  prevX = x; prevY = y;
+}
+
+document.addEventListener('mousemove', e => {
+  lastMouseMove = Date.now();
+  spawnTrail(e.clientX, e.clientY);
+});
+
+const { ipcRenderer } = require('electron');
+ipcRenderer.on('cursor-shape', (_, pts) => {
+  CURSOR_PX.length = 0;
+  if (pts && pts.length) pts.forEach(p => CURSOR_PX.push([p.dx, p.dy]));
+  else DEFAULT_CURSOR_PX.forEach(p => CURSOR_PX.push(p));
+  PX_LEN = CURSOR_PX.length || 1;
+});
+
+// Idle throttle: drop render rate when cursor is stationary (e.g. FPS locked-cursor)
+let _idleTimer = null;
+let _userTargetFPS = 60;  // honours whatever the user sets in Style tab
+
+ipcRenderer.on('cursor-pos', (_, x, y) => {
+  if (trailSuppressed) return;
+  curX = x; curY = y;
+  if (Date.now() - lastMouseMove >= 32) spawnTrail(x, y);
+
+  // Cursor moved — restore full frame rate and reset idle countdown
+  if (targetFPS < _userTargetFPS) targetFPS = _userTargetFPS;
+  clearTimeout(_idleTimer);
+  _idleTimer = setTimeout(() => {
+    // Cursor stationary for 1s (game locked cursor or idle) — save GPU/CPU
+    targetFPS = Math.min(30, _userTargetFPS);
+  }, 1000);
+});
+
+const ALPHAS = [1.00, 0.95, 0.87, 0.74, 0.55, 0.30];
+let TIERS = buildTiers('#ffffff', '#ff9500', '#ff1e00');
+const T = TIERS.length;
+
+function hexToRgb(hex) {
+  return [parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16)];
+}
+function lerpRgb(a, b, t) {
+  return a.map((v, i) => Math.round(v + (b[i] - v) * t));
+}
+function buildTiers(tipHex, midHex, baseHex) {
+  const tip = hexToRgb(tipHex), mid = hexToRgb(midHex), base = hexToRgb(baseHex);
+  const tiers = [
+    lerpRgb(tip, mid, 0/2), lerpRgb(tip, mid, 1/2), lerpRgb(tip, mid, 2/2),
+    lerpRgb(mid, base, 1/3), lerpRgb(mid, base, 2/3), lerpRgb(mid, base, 3/3),
+  ].map((c, i) => ({ col: `rgb(${c[0]},${c[1]},${c[2]})`, a: ALPHAS[i] }));
+  SPRITES = tiers.map(t => makeSprite(t.col, 64));
+  return tiers;
+}
+
+// White sparkle sprite with cross flares — used for ice glints
+function makeSparkle(size) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+  g.addColorStop(0,   'rgba(255,255,255,1)');
+  g.addColorStop(0.4, 'rgba(255,255,255,0.18)');
+  g.addColorStop(1,   'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, size, size);
+  x.strokeStyle = 'rgba(255,255,255,0.85)';
+  x.lineWidth = Math.max(1, size * 0.03);
+  x.beginPath();
+  x.moveTo(size/2, 1); x.lineTo(size/2, size-1);
+  x.moveTo(1, size/2); x.lineTo(size-1, size/2);
+  x.stroke();
+  return c;
+}
+const SPARKLE = makeSparkle(48);
+
+// Fixed purple sprites for nebula dual-tone secondary particles
+const NEBULA_PURPLE_SPRITES = (() => {
+  const cols = ['#ffffff','#ddaaff','#bb77ff','#9944ee','#7722cc','#550099'];
+  return cols.map(c => makeSprite(c, 64));
+})();
+
+// Shared cursor trail history for ghost / ribbon line effects
+const lineHistory = [];
+
+// ---- Ghost: soft fading line trail, wide at tail, tapers toward cursor ──────────
+function drawGhost() {
+  // Decay existing points
+  for (let i = lineHistory.length - 1; i >= 0; i--) {
+    lineHistory[i].life -= 0.03;
+    if (lineHistory[i].life <= 0) lineHistory.splice(i, 1);
+  }
+  if (curX >= 0) {
+    lineHistory.push({ x: curX, y: curY, life: 1, speed: 0 });
+    const maxLen = Math.max(15, Math.round(40 * settings.length));
+    if (lineHistory.length > maxLen) lineHistory.shift();
+  }
+  const pts = lineHistory;
+  const n = pts.length;
+  if (n < 2) return;
+  const glow = settings.glow !== undefined ? settings.glow : 1;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.shadowBlur = 0;
+  for (let i = 1; i < n; i++) {
+    const a = pts[i], b = pts[i - 1];
+    const t = i / n;  // 0 = oldest (tail), 1 = newest (near cursor)
+    const ti = Math.min(5, Math.floor((1 - t) * TIERS.length));
+    ctx.lineWidth   = Math.max(0.5, (1 - t) * 28 * settings.size);
+    ctx.strokeStyle = TIERS[ti].col;
+    ctx.globalAlpha = 0.28 * a.life * t * settings.opacity * glow;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(a.x, a.y); ctx.stroke();
+  }
+}
+
+// ---- Ribbon: ink-like line, thicker when slow, sharper when fast ──────────────
+function drawRibbon() {
+  for (let i = lineHistory.length - 1; i >= 0; i--) {
+    lineHistory[i].life -= 0.03;
+    if (lineHistory[i].life <= 0) lineHistory.splice(i, 1);
+  }
+  if (curX >= 0) {
+    const prev = lineHistory.length ? lineHistory[lineHistory.length - 1] : null;
+    const spd  = prev ? Math.hypot(curX - prev.x, curY - prev.y) : 0;
+    lineHistory.push({ x: curX, y: curY, life: 1, speed: spd });
+    const maxLen = Math.max(15, Math.round(40 * settings.length));
+    if (lineHistory.length > maxLen) lineHistory.shift();
+  }
+  const pts = lineHistory;
+  const n = pts.length;
+  if (n < 2) return;
+  const glow = settings.glow !== undefined ? settings.glow : 1;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  // Glow pass: one wide batched path, no per-segment shadow cost
+  ctx.lineWidth   = (20 * settings.size + 10) * glow;
+  ctx.strokeStyle = TIERS[2].col;
+  ctx.globalAlpha = 0.08 * settings.opacity * glow;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < n; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+
+  // Core pass: per-segment for velocity-reactive width + fade
+  for (let i = 1; i < n; i++) {
+    const a = pts[i], b = pts[i - 1];
+    const t    = i / n;
+    const thin = Math.min(a.speed * 0.35, 22);
+    ctx.lineWidth   = Math.max(1.5, (20 * settings.size - thin) * t + 2);
+    ctx.strokeStyle = TIERS[Math.min(5, Math.floor((1 - t) * TIERS.length))].col;
+    ctx.globalAlpha = 0.85 * a.life * t * settings.opacity;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(a.x, a.y); ctx.stroke();
+  }
+}
+
+// ---- Dot particles: glowing circles for particle / nebula ─────────────────────
+const dotParticles = [];
+const MAX_DOT = 200;
+
+function drawDotParticles() {
+  const type  = effectType;
+  const glow  = settings.glow !== undefined ? settings.glow : 1;
+  const decay = type === 'nebula' ? 0.012 : 0.02;
+
+  // Spawn — 1 for particle, 2 for nebula (was 2/3; halved for perf)
+  if (curX >= 0 && dotParticles.length < MAX_DOT) {
+    const count = type === 'nebula' ? 2 : 1;
+    const vx = curX - prevX, vy = curY - prevY;
+    for (let i = 0; i < count; i++) {
+      dotParticles.push({
+        x: curX, y: curY,
+        vx: (Math.random() - 0.5) * 2 + vx * 0.15,
+        vy: (Math.random() - 0.5) * 2 + vy * 0.15,
+        life: 1,
+        size: Math.random() * (type === 'nebula' ? 9 : 4) + 2,
+        alt:  type === 'nebula' && Math.random() > 0.5,
+      });
+    }
+  }
+
+  // Update + draw (no shadowBlur — use two-circle fake glow instead)
+  const mainCol  = TIERS[0].col;
+  const altCol   = 'rgb(150,90,255)';
+  const opBase   = type === 'nebula' ? 0.5 : 0.9;
+
+  for (let i = dotParticles.length - 1; i >= 0; i--) {
+    const p = dotParticles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.96; p.vy *= 0.96;
+    p.life -= decay;
+    if (p.life <= 0) { dotParticles.splice(i, 1); continue; }
+
+    const r   = Math.max(0.5, p.size * p.life);
+    const alp = p.life * opBase * settings.opacity * glow;
+    ctx.fillStyle = p.alt ? altCol : mainCol;
+
+    // Outer glow ring (wide, very transparent)
+    ctx.globalAlpha = alp * 0.25;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r * 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Core dot (bright)
+    ctx.globalAlpha = alp;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---- Lightning: a jagged streak that trails the cursor's path (Flash-style) ----
+
+// Age the trail and lay down a new point as the cursor moves; the tail drains when idle
+function updateTrail() {
+  for (let i = trail.length - 1; i >= 0; i--) {
+    trail[i].life -= 0.03;
+    if (trail[i].life <= 0) trail.splice(i, 1);
+  }
+  if (curX >= 0) {
+    const d = Math.hypot(curX - lastTX, curY - lastTY);
+    if (lastTX < 0 || d > 6) {
+      trail.push({ x: curX, y: curY, life: 1 });
+      lastTX = curX; lastTY = curY;
+      if (trail.length > 80) trail.shift();
+    }
+  }
+}
+
+// Turn an ordered list of {x,y,life} into a jagged polyline (re-rolled each frame = flicker)
+// wanderAmp adds a broad, low-frequency left/right swing so the bolt strays off the path
+function buildBolt(pts, amp, wanderAmp) {
+  wanderAmp = wanderAmp || 0;
+  const phase = Math.random() * Math.PI * 2;             // random swing offset each build
+  const freq  = 2 + Math.random() * 3;                   // ~1-2.5 broad swings over the length
+  const out = [], step = 16, segs = pts.length - 1;
+  for (let i = 0; i < segs; i++) {
+    const a = pts[i], b = pts[i + 1];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const segLen = Math.hypot(dx, dy) || 1;
+    const nSeg = Math.max(1, Math.round(segLen / step));
+    const nx = -dy / segLen, ny = dx / segLen;          // unit perpendicular
+    for (let s = 0; s < nSeg; s++) {
+      const t = s / nSeg;
+      const u = (i + t) / segs;                          // 0 = head, 1 = tail
+      const edge = 1 - Math.abs(2 * u - 1);              // anchored at both ends
+      const wander = Math.sin(u * freq * Math.PI + phase) * wanderAmp * edge;
+      const j = wander + (Math.random() - 0.5) * amp * (0.25 + edge);
+      out.push({ x: a.x + dx * t + nx * j, y: a.y + dy * t + ny * j,
+                 life: a.life + (b.life - a.life) * t });
+    }
+  }
+  const last = pts[pts.length - 1];
+  out.push({ x: last.x, y: last.y, life: last.life });
+  return out;
+}
+
+// Stroke a jagged polyline segment-by-segment, fading toward the (older) tail
+function strokeBolt(bp, color, width, alphaMul) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  for (let i = 0; i < bp.length - 1; i++) {
+    const a = bp[i], b = bp[i + 1];
+    ctx.globalAlpha = Math.max(0, a.life) * alphaMul * settings.opacity;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+}
+
+// Toxic drips: update + draw the falling drops
+function updateAndDrawDrips() {
+  for (let i = drips.length - 1; i >= 0; i--) {
+    const d = drips[i];
+    d.update();
+    if (d.life <= 0) { drips.splice(i, 1); continue; }
+    const a = Math.min(1, d.life * 1.5) * settings.opacity;
+    ctx.globalAlpha = a * 0.85;                          // stretched teardrop body
+    const w = d.size * 1.5, h = d.size * (2.4 + Math.min(5, d.vy));
+    ctx.drawImage(SPRITES[2], d.x - w / 2, d.y - h / 2, w, h);
+    ctx.globalAlpha = a;                                 // bright head
+    const cw = d.size * 1.2;
+    ctx.drawImage(SPRITES[0], d.x - cw / 2, d.y - cw / 2, cw, cw);
+  }
+}
+
+ipcRenderer.on('colors-update', (_, c) => {
+  TIERS = buildTiers(c.tip, c.mid, c.base);
+});
+
+ipcRenderer.on('settings-update', (_, s) => {
+  const prev = effectType;
+  settings = s;
+  effectType = s.type || 'fire';
+  if (effectType !== prev) {                          // clean switch between engines
+    particles.length = 0;
+    dotParticles.length = 0;
+    drips.length = 0;
+    trail = []; lastTX = -1;
+    lineHistory.length = 0;
+    ctx.clearRect(0, 0, W, H);
+  }
+});
+
+let rafId = null;
+
+function frame(now) {
+  fpsCount++;
+  if (now - lastFrameTimestamp < 1000 / targetFPS - 0.5) {
+    rafId = requestAnimationFrame(frame); return;
+  }
+  lastFrameTimestamp = now;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const solidEffect = ['snow', 'blood', 'confetti'].includes(effectType);
+  ctx.globalCompositeOperation = solidEffect ? 'source-over' : 'lighter';
+
+  if (effectType === 'lightning')                        frameLightning();
+  else if (effectType === 'ribbon')                      drawRibbon();
+  else if (effectType === 'ghost')                       drawGhost();
+  else if (effectType === 'particle' || effectType === 'nebula') drawDotParticles();
+  else                                                   frameParticles();
+
+  ctx.globalCompositeOperation = 'lighter';
+  if (burstParticles.length)   drawBurstParticles();
+  if (iceBursts.length)        drawIceBursts();
+
+  ctx.globalAlpha = 1;
+
+  if (showFPS) {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(4, 34, 72, 22);
+    ctx.fillStyle = '#0f0';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('FPS ' + fpsDisplay, 8, 50);
+    ctx.globalAlpha = 1;
+  }
+
+  rafId = requestAnimationFrame(frame);
+}
+
+function frameParticles() {
+  if (curX >= 0 && curY >= 0) {
+    const n = Math.max(1, Math.round(10 * settings.density));
+    for (let i = 0; i < n; i++)
+      particles.push(new Particle(curX, curY));
+  }
+
+  const type = effectType;
+  const glow = settings.glow !== undefined ? settings.glow : 1;
+
+  // update + bucket
+  const confettiAlive = [];
+  const buckets = Array.from({ length: T }, () => []);
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.update();
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    if (type === 'confetti') confettiAlive.push(p);
+    else buckets[Math.min(T - 1, Math.floor((1 - p.life) * T))].push(p);
+  }
+
+  if (type === 'confetti') {
+    // draw rotating colored rectangles
+    for (const p of confettiAlive) {
+      ctx.save();
+      ctx.globalAlpha = p.life * settings.opacity;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      ctx.fillStyle = p.color;
+      const w = p.size * 4, h = p.size * 1.8;
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+  } else {
+    for (let b = 0; b < T; b++) {
+      const list = buckets[b];
+      if (!list.length) continue;
+      const spr = SPRITES[b];
+      if (type === 'plasma') {
+        ctx.globalAlpha = TIERS[b].a * settings.opacity * 0.3 * glow;
+        for (const p of list) {
+          const r = p.size * (0.4 + p.life * 0.6) * 2.2;
+          ctx.drawImage(spr, p.x - r / 2, p.y - r / 2, r, r);
+        }
+      } else if (type === 'ice') {
+        ctx.globalAlpha = TIERS[b].a * settings.opacity * glow;
+        for (const p of list) {
+          const r = p.size * (0.5 + p.life * 0.5) * 2.4;
+          ctx.drawImage(spr, p.x - r / 2, p.y - r / 2, r, r);
+        }
+      } else if (type === 'snow') {
+        ctx.globalAlpha = TIERS[b].a * settings.opacity * glow;
+        for (const p of list) {
+          const r = p.size * p.life * 2.8;
+          ctx.drawImage(spr, p.x - r / 2, p.y - r / 2, r, r);
+        }
+      } else if (type === 'blood') {
+        ctx.globalAlpha = TIERS[b].a * settings.opacity * glow;
+        for (const p of list) {
+          const rw = p.size * p.life * 1.8;
+          const rh = rw * (2.5 + Math.min(4, Math.abs(p.vy) * 0.15));
+          ctx.drawImage(spr, p.x - rw / 2, p.y - rh / 2, rw, rh);
+        }
+      } else if (type === 'galaxy') {
+        ctx.globalAlpha = TIERS[b].a * settings.opacity * 0.25 * glow;
+        for (const p of list) {
+          const r = p.size * (0.5 + p.life * 0.5) * 3;
+          ctx.drawImage(spr, p.x - r / 2, p.y - r / 2, r, r);
+        }
+      } else if (type === 'ghost') {
+        ctx.globalAlpha = TIERS[b].a * settings.opacity * 0.11 * glow;
+        for (const p of list) {
+          const r = p.size * (0.2 + p.life * 0.8) * 4.2;
+          ctx.drawImage(spr, p.x - r / 2, p.y - r / 2, r, r);
+        }
+      } else if (type === 'particle') {
+        ctx.globalAlpha = TIERS[b].a * settings.opacity * glow;
+        for (const p of list) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          const len = p.size * p.life * 6;
+          const wid = Math.max(0.5, p.size * p.life * 0.6);
+          ctx.drawImage(spr, -len / 2, -wid / 2, len, wid);
+          ctx.restore();
+        }
+      } else if (type === 'nebula') {
+        for (const p of list) {
+          const r    = p.size * (0.3 + p.life * 0.7) * 3.8;
+          const nspr = p.isNebulaPurple ? NEBULA_PURPLE_SPRITES[Math.min(b, NEBULA_PURPLE_SPRITES.length - 1)] : spr;
+          ctx.globalAlpha = TIERS[b].a * settings.opacity * 0.16 * glow;
+          ctx.drawImage(nspr, p.x - r / 2, p.y - r / 2, r, r);
+        }
+      } else {  // fire / toxic
+        ctx.globalAlpha = TIERS[b].a * settings.opacity * glow;
+        for (const p of list) {
+          const rw = p.size * p.life * 2;
+          const rh = rw * 2.5;
+          ctx.drawImage(spr, p.x - rw / 2, p.y - rh / 2, rw, rh);
+        }
+      }
+    }
+
+    if (type === 'plasma') {
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (let i = 0; i < buckets[0].length; i += 6) {
+        if (Math.random() < 0.6) continue;
+        const p   = buckets[0][i];
+        const ang = Math.random() * Math.PI * 2;
+        const len = (8 + Math.random() * 14) * settings.size;
+        const arc = buildBolt([{ x: p.x, y: p.y, life: 1 },
+                               { x: p.x + Math.cos(ang) * len,
+                                 y: p.y + Math.sin(ang) * len, life: 0.3 }], 5 * settings.size);
+        strokeBolt(arc, TIERS[3].col, (1.6 * settings.size) + 0.8, 0.35);
+        strokeBolt(arc, TIERS[0].col, (0.7 * settings.size) + 0.3, 1.0);
+      }
+    } else if (type === 'ice') {
+      for (const p of buckets[0]) {
+        ctx.globalAlpha = p.life * settings.opacity * glow;
+        const s = p.size * 3 * p.life;
+        ctx.drawImage(SPARKLE, p.x - s / 2, p.y - s / 2, s, s);
+      }
+    } else if (type === 'galaxy') {
+      for (const p of buckets[0]) {
+        ctx.globalAlpha = p.life * settings.opacity * glow * 0.7;
+        const s = p.size * 2.5 * p.life;
+        ctx.drawImage(SPARKLE, p.x - s / 2, p.y - s / 2, s, s);
+      }
+    } else if (type === 'ghost') {
+      for (const p of buckets[0]) {
+        if (Math.random() < 0.25) {
+          ctx.globalAlpha = p.life * 0.06 * settings.opacity * glow;
+          const s = p.size * 4 * p.life;
+          ctx.drawImage(SPARKLE, p.x - s / 2, p.y - s / 2, s, s);
+        }
+      }
+    } else if (type === 'nebula') {
+      for (const p of buckets[0]) {
+        if (Math.random() < 0.2) {
+          ctx.globalAlpha = p.life * 0.15 * settings.opacity * glow;
+          const s = p.size * 2.5 * p.life;
+          ctx.drawImage(SPARKLE, p.x - s / 2, p.y - s / 2, s, s);
+        }
+      }
+    } else if (type === 'toxic') {
+      if (curX >= 0 && Math.random() < 0.18 * settings.density && drips.length < 300)
+        drips.push(new Drip(curX, curY));
+      updateAndDrawDrips();
+    }
+  }
+}
+
+// Short jagged spur from (x,y) in a random direction — building block for crackle/forks
+function drawSpur(x, y, lenMin, lenRange, amp, baseLife) {
+  const ang = Math.random() * Math.PI * 2;
+  const len = (lenMin + Math.random() * lenRange) * settings.length;
+  const spur = buildBolt([{ x, y, life: baseLife },
+                          { x: x + Math.cos(ang) * len,
+                            y: y + Math.sin(ang) * len, life: baseLife * 0.5 }], amp);
+  strokeBolt(spur, TIERS[4].col, (2 * settings.size) + 1, 0.15);
+  strokeBolt(spur, TIERS[0].col, (0.95 * settings.size) + 0.4, 0.9);
+}
+
+// Jagged tilted ring whose bright spot orbits — reads as lightning spiralling round the cursor
+function drawOrbit(cx, cy, R, tilt, phase, amp) {
+  const N = 22, pts = [];
+  for (let i = 0; i <= N; i++) {
+    const a  = (i / N) * Math.PI * 2;
+    const rr = R * (0.85 + 0.15 * Math.sin(a * 3 + phase));
+    const lx = Math.cos(a) * rr;
+    const ly = Math.sin(a) * rr * 0.45;                  // squash → tilted-ring perspective
+    const x  = cx + lx * Math.cos(tilt) - ly * Math.sin(tilt);
+    const y  = cy + lx * Math.sin(tilt) + ly * Math.cos(tilt);
+    const life = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(a + phase));  // bright spot travels round
+    pts.push({ x, y, life });
+  }
+  const bolt = buildBolt(pts, amp);
+  strokeBolt(bolt, TIERS[4].col, (2.4 * settings.size) + 1.2, 0.16);
+  strokeBolt(bolt, TIERS[0].col, (0.95 * settings.size) + 0.4, 0.9);
+}
+
+function frameLightning() {
+  updateTrail();
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const amp = 6 + settings.spread * 0.5;          // Jaggedness slider drives jitter
+
+  // --- moving streak: jagged bolt along the cursor's recent path ---
+  const pts = [];
+  if (curX >= 0) pts.push({ x: curX, y: curY, life: 1 });
+  for (let i = trail.length - 1; i >= 0; i--) pts.push(trail[i]);
+  if (pts.length >= 2) {
+    const strands = Math.max(1, Math.round(2 * settings.density));
+    const wanderAmp = 4 + settings.spread * 1.0;                           // broad left/right sway
+    for (let k = 0; k < strands; k++) {
+      const bolt = buildBolt(pts, amp, wanderAmp);
+      strokeBolt(bolt, TIERS[4].col, (3.5 * settings.size) + 2.5, 0.18);  // outer glow
+      strokeBolt(bolt, TIERS[0].col, (1.1 * settings.size) + 0.6, 1.0);   // bright core
+
+      const nb = Math.round(2 * settings.density);                         // forks
+      for (let m = 0; m < nb; m++) {
+        if (bolt.length < 4) break;
+        const base = bolt[1 + Math.floor(Math.random() * (bolt.length - 2))];
+        drawSpur(base.x, base.y, 15, 30, amp * 0.6, base.life * 0.9);
+      }
+    }
+  }
+
+  // --- stationary: lightning spiralling around the cursor (always animating) ---
+  if (curX >= 0) {
+    orbitPhase += 0.22;
+    const R = 8 + settings.rise * 12 + settings.size * 4;   // Orbit Size slider drives radius
+    drawOrbit(curX, curY, R,        0.6, orbitPhase,           amp * 0.5);
+    drawOrbit(curX, curY, R * 0.78, -0.7, orbitPhase * 1.35 + 2, amp * 0.5);
+    if (Math.random() < 0.5) drawSpur(curX, curY, 8, 16, amp * 0.6, 1);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CLICK BURST
+// ═══════════════════════════════════════════════════════════════
+let burstEnabled = true;
+const BURST_DEFAULTS = {
+  fireRadius:1, fireCount:1, fireSize:1, fireFade:1, fireOpacity:1,
+  plasmaRadius:1, plasmaCount:1, plasmaSize:1, plasmaFade:1, plasmaOpacity:1,
+  lightBurstRadius:1, lightBurstCount:1, lightBurstSize:1, lightBurstFade:1, lightBurstOpacity:1,
+  iceRadius:1, iceRings:5, iceWallH:1, iceGap:7, iceOpacity:1,
+  snowRadius:1, snowCount:1, snowSize:1, snowFade:1, snowOpacity:1,
+  galaxyRadius:1, galaxyCount:1, galaxySize:1, galaxyFade:1, galaxyOpacity:1,
+  bloodRadius:1, bloodCount:1, bloodSize:1, bloodFade:1, bloodOpacity:1,
+  confettiRadius:1, confettiCount:1, confettiSize:1, confettiFade:1, confettiOpacity:1,
+};
+let burstSettings = Object.assign({}, BURST_DEFAULTS);
+const burstParticles = [];
+const iceBursts = [];
+
+
+class BurstParticle {
+  constructor(cx, cy, angle, type) {
+    // All particles start AT the cursor and expand outward
+    this.x    = cx + (Math.random() - 0.5) * 4;
+    this.y    = cy + (Math.random() - 0.5) * 4;
+    this.type = type;
+    this.life  = 1;
+    this.size  = (Math.random() * 3 + 3) * settings.size;
+    this.decay = 0.016 + Math.random() * 0.012;  // slower fade
+
+    const bs = burstSettings;
+    if (type === 'fire' || type === 'toxic') {
+      this.size  = (Math.random() * 3 + 3) * settings.size * bs.fireSize;
+      this.decay = (0.016 + Math.random() * 0.012) * bs.fireFade;
+      const spd  = (6 + Math.random() * 2) * bs.fireRadius;
+      this.vx = Math.cos(angle) * spd;
+      this.vy = Math.sin(angle) * spd;
+    } else if (type === 'snow') {
+      this.size  = (Math.random() * 3 + 3) * settings.size * bs.snowSize;
+      this.decay = (0.016 + Math.random() * 0.012) * bs.snowFade;
+      const spd  = (5 + Math.random() * 2) * bs.snowRadius;
+      this.vx = Math.cos(angle) * spd;
+      this.vy = Math.sin(angle) * spd;
+    } else if (type === 'galaxy') {
+      this.size  = (Math.random() * 3 + 3) * settings.size * bs.galaxySize;
+      this.decay = (0.016 + Math.random() * 0.012) * bs.galaxyFade;
+      const spd  = (5 + Math.random() * 2) * bs.galaxyRadius;
+      this.vx = Math.cos(angle) * spd;
+      this.vy = Math.sin(angle) * spd;
+    } else if (type === 'blood') {
+      this.size  = (Math.random() * 3 + 3) * settings.size * bs.bloodSize;
+      this.decay = (0.016 + Math.random() * 0.012) * bs.bloodFade;
+      const spd  = (5 + Math.random() * 2) * bs.bloodRadius;
+      this.vx = Math.cos(angle) * spd;
+      this.vy = Math.sin(angle) * spd;
+    } else if (type === 'confetti') {
+      this.size  = (Math.random() * 3 + 3) * settings.size * bs.confettiSize;
+      this.decay = (0.016 + Math.random() * 0.012) * bs.confettiFade;
+      const spd  = (5 + Math.random() * 2) * bs.confettiRadius;
+      this.vx = Math.cos(angle) * spd;
+      this.vy = Math.sin(angle) * spd;
+    } else if (type === 'lightning') {
+      this.size  = (Math.random() * 3 + 3) * settings.size * bs.lightBurstSize;
+      this.decay = (0.016 + Math.random() * 0.012) * bs.lightBurstFade;
+      const spd  = (5 + Math.random() * 2) * bs.lightBurstRadius;
+      this.vx = Math.cos(angle) * spd;
+      this.vy = Math.sin(angle) * spd;
+    } else {
+      this.size  = (Math.random() * 3 + 3) * settings.size * bs.plasmaSize;
+      this.decay = (0.016 + Math.random() * 0.012) * bs.plasmaFade;
+      const spd  = (5 + Math.random() * 2) * bs.plasmaRadius;
+      this.vx = Math.cos(angle) * spd;
+      this.vy = Math.sin(angle) * spd;
+    }
+  }
+  update() {
+    if (this.type === 'fire' || this.type === 'toxic') {
+      this.vx += (Math.random() - 0.5) * 0.10;
+      this.vy += (Math.random() - 0.5) * 0.10;
+      this.vx *= 0.91; this.vy *= 0.91;
+    } else {
+      this.vx *= 0.93; this.vy *= 0.93;
+      this.vx += (Math.random() - 0.5) * 0.07;
+    }
+    this.x += this.vx; this.y += this.vy;
+    this.life -= this.decay;
+  }
+}
+
+function spawnClickBurst(cx, cy) {
+  if (!burstEnabled) return;
+  if (effectType === 'ice')       { spawnIceBurst(cx, cy);       return; }
+
+  const bs = burstSettings;
+  const countMult = (effectType === 'fire' || effectType === 'toxic') ? bs.fireCount
+    : effectType === 'snow'     ? bs.snowCount
+    : effectType === 'galaxy'   ? bs.galaxyCount
+    : effectType === 'blood'    ? bs.bloodCount
+    : effectType === 'confetti' ? bs.confettiCount
+    : bs.plasmaCount;
+  const N = Math.round(56 * settings.density * countMult);
+  for (let i = 0; i < N; i++) {
+    burstParticles.push(new BurstParticle(cx, cy, (i / N) * Math.PI * 2, effectType));
+  }
+  if (effectType === 'toxic') {
+    const R = 38 * settings.size * bs.fireRadius;
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random() * Math.PI * 2;
+      drips.push(new Drip(cx + Math.cos(a) * R, cy + Math.sin(a) * R));
+    }
+  }
+}
+
+function drawBurstParticles() {
+  const buckets = Array.from({ length: T }, () => []);
+  for (let i = burstParticles.length - 1; i >= 0; i--) {
+    const p = burstParticles[i];
+    p.update();
+    if (p.life <= 0) { burstParticles.splice(i, 1); continue; }
+    buckets[Math.min(T - 1, Math.floor((1 - p.life) * T))].push(p);
+  }
+  const bs = burstSettings;
+  for (let b = 0; b < T; b++) {
+    if (!buckets[b].length) continue;
+    for (const p of buckets[b]) {
+      const opMult = p.type === 'fire' || p.type === 'toxic' ? bs.fireOpacity
+        : p.type === 'snow'      ? bs.snowOpacity
+        : p.type === 'galaxy'    ? bs.galaxyOpacity
+        : p.type === 'blood'     ? bs.bloodOpacity
+        : p.type === 'confetti'  ? bs.confettiOpacity
+        : p.type === 'lightning' ? bs.lightBurstOpacity
+        : bs.plasmaOpacity;
+      ctx.globalAlpha = TIERS[b].a * settings.opacity * opMult;
+      if (p.type === 'plasma' || p.type === 'lightning' || p.type === 'ghost' || p.type === 'nebula' || p.type === 'ribbon') {
+        const r = p.size * p.life * 2.2;
+        ctx.drawImage(SPRITES[b], p.x - r / 2, p.y - r / 2, r, r);
+      } else {
+        const rw = p.size * p.life * 1.6;
+        const rh = rw * 2.8;
+        ctx.drawImage(SPRITES[b], p.x - rw / 2, p.y - rh / 2, rw, rh);
+      }
+    }
+  }
+  // Plasma: electric arcs between nearby ring particles
+  if (burstParticles.length > 2 && burstParticles[0] && (burstParticles[0].type === 'plasma' || burstParticles[0].type === 'lightning')) {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const po = burstParticles[0].type === 'lightning' ? bs.lightBurstOpacity : bs.plasmaOpacity;
+    const plasmaList = burstParticles.filter(p => p.type === 'plasma' || p.type === 'lightning');
+    for (let i = 0; i < plasmaList.length; i += 3) {
+      if (Math.random() < 0.55) continue;
+      const a = plasmaList[i];
+      const b2 = plasmaList[(i + Math.ceil(plasmaList.length / 8)) % plasmaList.length];
+      const arc = buildBolt([{x: a.x, y: a.y, life: a.life},
+                              {x: b2.x, y: b2.y, life: b2.life * 0.6}], 5 * settings.size);
+      strokeBolt(arc, TIERS[3].col, 1.4 * settings.size + 0.5, 0.35 * po);
+      strokeBolt(arc, TIERS[0].col, 0.6 * settings.size + 0.2, 0.9 * po);
+    }
+  }
+}
+
+
+// ── Ice burst — 5 tight rings, procedural crystalline ice slabs ──────────────
+function spawnIceBurst(cx, cy, implosion = false) {
+  const bs     = burstSettings;
+  const maxR   = 65 * bs.iceRadius;
+  const nRings = Math.max(1, Math.round(bs.iceRings));
+  const rings  = [];
+  for (let i = 0; i < nRings; i++) {
+    // Implosion: largest ring fires first (frac reversed), walls still go upward
+    const frac = implosion ? (nRings - i) / nRings : (i + 1) / nRings;
+    rings.push({ r: maxR * frac, maxH: (20 + (nRings - 1 - i) * 3) * bs.iceWallH,
+                 timer: 0, delay: i * bs.iceGap, done: false });
+  }
+  iceBursts.push({ rings, x: cx, y: cy });
+}
+
+function drawIceSlab(px, py, bW, bH, alpha, inverted = false) {
+  // Procedural crystalline ice slab: gradient fill + highlight edges
+  const x0 = px - bW / 2;
+  const y0 = inverted ? py : py - bH;
+  const y1 = inverted ? py + bH : py;
+  const grad = ctx.createLinearGradient(x0, y0, px + bW / 2, y1);
+  grad.addColorStop(0,   `rgba(210,245,255,${alpha * 0.95})`);
+  grad.addColorStop(0.35,`rgba(100,210,255,${alpha * 0.85})`);
+  grad.addColorStop(1,   `rgba(30, 110,200,${alpha * 0.65})`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(x0, y0, bW, bH);
+  // Highlight edge
+  ctx.strokeStyle = `rgba(230,250,255,${alpha * 0.9})`;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  if (inverted) {
+    ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(px + bW / 2, y1);
+  } else {
+    ctx.moveTo(x0, py); ctx.lineTo(x0, y0); ctx.lineTo(px + bW / 2, y0);
+  }
+  ctx.stroke();
+  // Shadow edge
+  ctx.strokeStyle = `rgba(20,80,160,${alpha * 0.5})`;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  if (inverted) {
+    ctx.moveTo(px + bW / 2, y1); ctx.lineTo(px + bW / 2, y0); ctx.lineTo(x0, y0);
+  } else {
+    ctx.moveTo(px + bW / 2, y0); ctx.lineTo(px + bW / 2, py); ctx.lineTo(x0, py);
+  }
+  ctx.stroke();
+  // Jagged crack lines inside
+  if (bH > 10) {
+    ctx.strokeStyle = `rgba(180,235,255,${alpha * 0.3})`;
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    const cx2 = px + (Math.random() - 0.5) * bW * 0.4;
+    ctx.moveTo(cx2, y0 + bH * 0.1);
+    ctx.lineTo(cx2 + (Math.random() - 0.5) * 4, y0 + bH * 0.5);
+    ctx.lineTo(cx2 + (Math.random() - 0.5) * 4, y1 - bH * 0.1);
+    ctx.stroke();
+  }
+}
+
+function drawIceBursts() {
+  for (let i = iceBursts.length - 1; i >= 0; i--) {
+    const b = iceBursts[i];
+    let anyAlive = false;
+    for (const ring of b.rings) {
+      if (ring.done) continue;
+      ring.timer++;
+      if (ring.timer <= ring.delay) { anyAlive = true; continue; }
+      const t = ring.timer - ring.delay;
+      const riseF = 11, holdF = 7, fallF = 11, total = riseF + holdF + fallF;
+      let wallH, alpha;
+      const io = burstSettings.iceOpacity;
+      if      (t < riseF)         { const f = t / riseF;               wallH = f * ring.maxH; alpha = f * io; }
+      else if (t < riseF + holdF) {                                      wallH = ring.maxH;     alpha = 1 * io; }
+      else if (t < total)         { const f = (t-riseF-holdF) / fallF; wallH = (1-f)*ring.maxH; alpha = (1-f) * io; }
+      else                        { ring.done = true; continue; }
+      anyAlive = true;
+
+      ctx.globalCompositeOperation = 'source-over';
+      const brickW  = 10;
+      const nBricks = Math.max(8, Math.round(Math.PI * 2 * ring.r / (brickW * 1.05)));
+      const bH      = Math.max(3, wallH);
+      ctx.save();
+      ctx.globalAlpha = 1;  // drawIceSlab handles its own alpha
+
+      for (let k = 0; k < nBricks; k++) {
+        const ang = (k / nBricks) * Math.PI * 2;
+        const px  = b.x + Math.cos(ang) * ring.r;
+        const py  = b.y + Math.sin(ang) * ring.r;
+        drawIceSlab(px, py, brickW, bH, Math.min(1, alpha) * settings.opacity, ring.inverted);
+
+        // Sparkle at tip of slab
+        ctx.globalAlpha = alpha * 0.7 * settings.opacity;
+        const sp = 8 + Math.random() * 5;
+        const spY = ring.inverted ? py + wallH : py - wallH;
+        ctx.drawImage(SPARKLE, px - sp / 2, spY - sp / 2, sp, sp);
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+      ctx.globalCompositeOperation = 'lighter';
+    }
+    if (!anyAlive) iceBursts.splice(i, 1);
+  }
+}
+
+ipcRenderer.on('mouse-click', () => {
+  if (burstEnabled && curX >= 0) spawnClickBurst(curX, curY);
+});
+
+ipcRenderer.on('mouse-right-click', () => spawnRightClickBurst(curX, curY));
+ipcRenderer.on('perf-update', (_, p) => {
+  if (p.maxParticles !== undefined) maxParticles = p.maxParticles;
+  if (p.targetFPS    !== undefined) { targetFPS = p.targetFPS; _userTargetFPS = p.targetFPS; }
+  if (p.showFPS      !== undefined) showFPS      = p.showFPS;
+});
+
+function spawnRightClickBurst(cx, cy) {
+  if (!burstEnabled || cx < 0) return;
+  if (effectType === 'ice')       { spawnIceBurst(cx, cy, true);       return; }
+  const bs = burstSettings;
+  const countMult = (effectType === 'fire' || effectType === 'toxic') ? bs.fireCount
+    : effectType === 'snow'      ? bs.snowCount
+    : effectType === 'galaxy'    ? bs.galaxyCount
+    : effectType === 'blood'     ? bs.bloodCount
+    : effectType === 'confetti'  ? bs.confettiCount
+    : effectType === 'lightning' ? bs.lightBurstCount
+    : bs.plasmaCount;
+  const radiusMult = (effectType === 'fire' || effectType === 'toxic') ? bs.fireRadius
+    : effectType === 'snow'      ? bs.snowRadius
+    : effectType === 'galaxy'    ? bs.galaxyRadius
+    : effectType === 'blood'     ? bs.bloodRadius
+    : effectType === 'confetti'  ? bs.confettiRadius
+    : effectType === 'lightning' ? bs.lightBurstRadius
+    : bs.plasmaRadius;
+  const N = Math.round(80 * settings.density * countMult);
+  const R = 80 * radiusMult;
+  for (let i = 0; i < N; i++) {
+    const angle = (i / N) * Math.PI * 2;
+    const p = new BurstParticle(cx, cy, angle + Math.PI, effectType);
+    p.x = cx + Math.cos(angle) * R + (Math.random() - 0.5) * 4;
+    p.y = cy + Math.sin(angle) * R + (Math.random() - 0.5) * 4;
+    burstParticles.push(p);
+  }
+  if (effectType === 'toxic') {
+    for (let i = 0; i < 15; i++) {
+      const a = Math.random() * Math.PI * 2;
+      drips.push(new Drip(cx + Math.cos(a) * R * 0.5, cy + Math.sin(a) * R * 0.5));
+    }
+  }
+}
+
+ipcRenderer.on('set-burst-enabled', (_, v) => { burstEnabled = v; });
+ipcRenderer.on('burst-settings-update', (_, s) => { burstSettings = Object.assign({}, BURST_DEFAULTS, s); });
+
+let trailSuppressed = false;
+
+ipcRenderer.on('trail-off', (_, reason) => {
+  trailSuppressed = true;
+  // Stop spawning: clear cursor position so nothing new spawns
+  curX = -1; curY = -1;
+  // Clear all active particles/history for a clean off
+  particles.length = 0;
+  dotParticles.length = 0;
+  lineHistory.length = 0;
+  drips.length = 0;
+  trail = []; lastTX = -1;
+  ctx.clearRect(0, 0, W, H);
+});
+
+ipcRenderer.on('trail-on', () => {
+  trailSuppressed = false;
+  // curX/curY will be repopulated on the next cursor-pos event
+});
+
+ipcRenderer.on('screenshot-flash', () => {
+  // White flash to confirm screenshot was taken
+  const flash = document.createElement('div');
+  flash.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0.55;pointer-events:none;z-index:99999;transition:opacity 0.4s';
+  document.body.appendChild(flash);
+  requestAnimationFrame(() => { flash.style.opacity = '0'; });
+  setTimeout(() => flash.remove(), 500);
+});;
+
+function stopFire() {
+  if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+  particles.length = 0;
+  drips.length = 0;
+  trail = []; lastTX = -1;
+  ctx.clearRect(0, 0, W, H);
+}
+
+function startFire() {
+  if (rafId === null) rafId = requestAnimationFrame(frame);
+}
+
+ipcRenderer.on('fire-pause',  () => stopFire());
+ipcRenderer.on('fire-resume', () => startFire());
+
+startFire();
+</script>
+</body>
+</html>

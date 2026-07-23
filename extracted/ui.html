@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fire Trail Settings</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --accent:  #ff6a00;
+    --accent2: #ff8c00;
+    --strip-l: #ff6a00;
+    --strip-r: #00bfff;
+  }
+
+  @keyframes neon-pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.5; }
+  }
+
+  .neon-strip {
+    position: fixed;
+    top: 0; bottom: 0; width: 3px;
+    pointer-events: none;
+    z-index: 9999;
+  }
+  #neonLeft  { left: 0;  background: var(--strip-l); box-shadow: 0 0 10px 4px var(--strip-l); }
+  #neonRight { right: 0; background: var(--strip-r); box-shadow: 0 0 10px 4px var(--strip-r); }
+
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #111;
+    color: #f0f0f0;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  /* Custom drag region at top */
+  .titlebar {
+    -webkit-app-region: drag;
+    background: #1a1a1a;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    border-bottom: 1px solid #2a2a2a;
+  }
+
+  .titlebar-icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+  }
+
+  .titlebar-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent2);
+    letter-spacing: 0.5px;
+    flex: 1;
+  }
+
+  .titlebar-close {
+    -webkit-app-region: no-drag;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: #333;
+    color: #aaa;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .titlebar-close:hover { background: #c0392b; color: #fff; }
+
+  .content {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    max-height: calc(100vh - 82px);
+  }
+  .content::-webkit-scrollbar { width: 7px; }
+  .content::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+  .content::-webkit-scrollbar-thumb:hover { background: #444; }
+
+  /* Status badge */
+  .status-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #1c1c1c;
+    border-radius: 8px;
+    border: 1px solid #2a2a2a;
+  }
+
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #2ecc71;
+    box-shadow: 0 0 6px #2ecc71;
+    flex-shrink: 0;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .status-dot.paused { background: #e74c3c; box-shadow: 0 0 6px #e74c3c; }
+
+  .status-text {
+    font-size: 13px;
+    color: #ccc;
+  }
+  .status-text span { font-weight: 600; color: #fff; }
+
+  /* Toggle rows */
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: #1c1c1c;
+    border-radius: 8px;
+    border: 1px solid #2a2a2a;
+  }
+
+  .row-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .row-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e0e0e0;
+  }
+
+  .row-sub {
+    font-size: 11px;
+    color: #666;
+  }
+
+  /* Toggle switch */
+  .toggle {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: #333;
+    border-radius: 24px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .slider:before {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    background: #888;
+    border-radius: 50%;
+    transition: transform 0.2s, background 0.2s;
+  }
+
+  input:checked + .slider { background: var(--accent); }
+  input:checked + .slider:before { transform: translateX(18px); background: #fff; }
+
+  /* Shortcut hint */
+  .hint {
+    font-size: 11px;
+    color: #555;
+    text-align: center;
+    padding: 0 4px;
+  }
+  .hint kbd {
+    background: #222;
+    border: 1px solid #444;
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 10px;
+    color: #888;
+    font-family: inherit;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding: 0 20px;
+    margin-top: 12px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 6px 2px;
+    background: transparent;
+    border: 1px solid #2a2a2a;
+    border-radius: 6px;
+    color: #555;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .tab-btn:hover:not(.active) { border-color: var(--accent)88; color: #999; transform: scale(1.05); }
+  .tab-btn:active { transform: scale(0.95); }
+  .tab-btn.active { background: #1c1c1c; border-color: var(--accent); color: var(--accent2); box-shadow: 0 0 8px var(--accent)44; }
+
+  /* Burst tab */
+  .burst-group {
+    background: #1c1c1c;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+  }
+  .burst-group-head {
+    padding: 8px 14px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 1px solid #2a2a2a;
+  }
+  .burst-group-body {
+    padding: 8px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Preset buttons */
+  .preset-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    background: #1c1c1c;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.15s, background 0.15s, transform 0.12s;
+  }
+  .preset-btn:hover { border-color: var(--accent); background: #222; transform: translateX(3px); }
+  .preset-btn:active { transform: translateX(4px) scale(0.99); }
+  .preset-btn.active { border-color: var(--accent2); background: #1e1a14; box-shadow: 0 0 0 1px var(--accent2)55 inset; }
+  .preset-swatch {
+    width: 34px; height: 34px;
+    border-radius: 7px;
+    flex-shrink: 0;
+    border: 1px solid #00000055;
+  }
+  .preset-name { font-size: 14px; font-weight: 600; color: #eee; flex: 1; text-align: left; }
+  .preset-type {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+    color: #888; background: #111; padding: 2px 7px; border-radius: 4px;
+  }
+
+  /* Color picker rows */
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: #1c1c1c;
+    border-radius: 8px;
+    border: 1px solid #2a2a2a;
+  }
+  .color-label .row-title { font-size: 13px; font-weight: 600; color: #e0e0e0; }
+  .color-label .row-sub   { font-size: 11px; color: #666; }
+  input[type="color"] {
+    width: 44px; height: 30px;
+    border: 1px solid #444; border-radius: 6px;
+    background: none; cursor: pointer; padding: 2px;
+  }
+
+  /* Effects section */
+  .section-head {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #555;
+    font-weight: 700;
+    margin: 6px 2px 0;
+  }
+  .fx-row {
+    background: #1c1c1c;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    padding: 9px 14px 11px;
+  }
+  .fx-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 7px;
+  }
+  .fx-name { font-size: 13px; font-weight: 600; color: #e0e0e0; }
+  .fx-val  { font-size: 12px; color: var(--accent2); font-weight: 600; }
+  .size-match-btn {
+    font-size: 10px; padding: 1px 6px; margin-left: 4px;
+    background: transparent; border: 1px solid #333; border-radius: 4px;
+    color: #555; cursor: pointer; font-family: inherit;
+    transition: all 0.12s; flex-shrink: 0;
+  }
+  .size-match-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .size-match-btn:active { transform: scale(0.95); }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 4px;
+    background: #333;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #1c1c1c;
+    box-shadow: 0 0 4px var(--accent)88;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  input[type="range"]:active::-webkit-slider-thumb {
+    transform: scale(1.35);
+    box-shadow: 0 0 10px 2px var(--accent);
+  }
+
+  /* Bottom buttons */
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .quit-btn, .refresh-btn {
+    flex: 1;
+    padding: 9px;
+    background: transparent;
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    font-family: inherit;
+  }
+  .quit-btn { color: #888; }
+  .quit-btn:hover { background: #c0392b22; border-color: #c0392b; color: #e74c3c; }
+  .refresh-btn { color: #888; }
+  .refresh-btn:hover { background: #ff6a0022; border-color: var(--accent); color: var(--accent2); }
+  .quit-btn:active, .refresh-btn:active, .reset-btn:active { transform: scale(0.96); }
+
+  /* Cursor scheme slot list */
+  .cursor-scheme-list { display: flex; flex-direction: column; gap: 5px; }
+  .cursor-slot-row {
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 12px;
+    background: #1c1c1c; border: 1px solid #2a2a2a; border-radius: 8px;
+    transition: border-color 0.15s;
+  }
+  .cursor-slot-row.has-custom { border-color: #1e3b1e; }
+  .cursor-slot-name  { flex: 1; font-size: 12px; color: #bbb; font-weight: 500; }
+  .cursor-slot-status {
+    font-size: 10px; padding: 2px 6px; border-radius: 4px;
+    background: #222; color: #444; flex-shrink: 0;
+  }
+  .cursor-slot-status.custom { background: #162716; color: #4caf50; }
+  .cursor-slot-upload {
+    padding: 3px 8px; background: transparent; border: 1px solid #444;
+    border-radius: 5px; color: #777; font-size: 11px; cursor: pointer;
+    font-family: inherit; transition: all 0.12s; flex-shrink: 0;
+  }
+  .cursor-slot-upload:hover  { border-color: var(--accent); color: var(--accent); }
+  .cursor-slot-upload:active { transform: scale(0.95); }
+  .cursor-slot-clear {
+    padding: 3px 7px; background: transparent; border: 1px solid #333;
+    border-radius: 5px; color: #555; font-size: 12px; cursor: pointer;
+    font-family: inherit; transition: all 0.12s; flex-shrink: 0;
+  }
+  .cursor-slot-clear:hover  { border-color: #c0392b; color: #e74c3c; }
+  .cursor-slot-clear:active { transform: scale(0.95); }
+  .reset-btn {
+    width: 100%;
+    padding: 9px;
+    background: transparent;
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+    color: #888;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    font-family: inherit;
+  }
+  .reset-btn:hover { background: #ffffff11; border-color: #888; color: #ccc; }
+</style>
+</head>
+<body>
+
+<div class="neon-strip" id="neonLeft"></div>
+<div class="neon-strip" id="neonRight"></div>
+
+<div class="titlebar">
+  <img class="titlebar-icon" src="tray-icon.png" alt="">
+  <span class="titlebar-title">🔥 Fire Trail</span>
+  <button class="titlebar-close" id="btnClose" title="Close">✕</button>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tabPresets">Presets</button>
+  <button class="tab-btn" id="tabSettings">Trail</button>
+  <button class="tab-btn" id="tabColors">Colors</button>
+  <button class="tab-btn" id="tabBurst">Burst</button>
+  <button class="tab-btn" id="tabCursor">Cursor</button>
+  <button class="tab-btn" id="tabStyle">Style</button>
+</div>
+
+<div class="content" id="panelPresets">
+  <div class="section-head">Choose a Preset</div>
+  <div id="presetList" style="display:flex; flex-direction:column; gap:8px;"></div>
+  <div style="display:flex;gap:8px;margin-top:4px;">
+    <button class="reset-btn" id="btnExportPresets" style="flex:1">Export Presets…</button>
+    <button class="reset-btn" id="btnImportPresets" style="flex:1">Import Presets…</button>
+  </div>
+  <p id="exportStatus" style="color:#666;font-size:11px;text-align:center;min-height:16px;margin-top:4px;"></p>
+</div>
+
+<div class="content" id="panelSettings" style="display:none">
+
+  <div class="status-row">
+    <div class="status-dot" id="statusDot"></div>
+    <div class="status-text">Trail is <span id="statusLabel">Active</span></div>
+  </div>
+
+  <div class="row">
+    <div class="row-label">
+      <div class="row-title">Pause Trail</div>
+      <div class="row-sub">Toggle fire effect on/off</div>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="togglePause">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="row">
+    <div class="row-label">
+      <div class="row-title">Start with Windows</div>
+      <div class="row-sub">Launch automatically on login</div>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="toggleStartup">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="row">
+    <div class="row-label">
+      <div class="row-title">Click Burst</div>
+      <div class="row-sub">Explosion of particles on click</div>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="toggleBurst" checked>
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="section-head">Pause Shortcut</div>
+  <div style="display:flex;gap:8px;align-items:center;padding:0 2px 6px;">
+    <input id="hotkeyInput" readonly placeholder="Press a key combo…"
+      style="flex:1;background:#1a1a1a;border:1px solid #333;border-radius:6px;color:#eee;
+             font-size:12px;padding:6px 10px;font-family:inherit;cursor:pointer;outline:none;">
+    <button id="btnClearHotkey" style="background:#2a2a2a;border:1px solid #333;border-radius:6px;
+      color:#888;font-size:11px;padding:6px 10px;cursor:pointer;font-family:inherit;white-space:nowrap;">
+      Reset
+    </button>
+  </div>
+
+  <div class="section-head">Effects</div>
+  <div id="fxContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+  <button class="reset-btn" id="btnResetFx">Reset Effects</button>
+
+  <p class="hint" id="hotkeyHint">Shortcut: <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> to pause / resume</p>
+
+  <div class="btn-row">
+    <button class="refresh-btn" id="btnRefresh">↺ Refresh</button>
+    <button class="quit-btn" id="btnQuit">Quit Fire Trail</button>
+  </div>
+
+</div>
+
+<div class="content" id="panelColors" style="display:none">
+
+
+  <div class="color-row">
+    <div class="color-label">
+      <div class="row-title">Base</div>
+      <div class="row-sub">Hottest point of the flame</div>
+    </div>
+    <input type="color" id="colorTip" value="#ffffff">
+  </div>
+
+  <div class="color-row">
+    <div class="color-label">
+      <div class="row-title">Mid</div>
+      <div class="row-sub">Middle of the flame</div>
+    </div>
+    <input type="color" id="colorMid" value="#ff9500">
+  </div>
+
+  <div class="color-row">
+    <div class="color-label">
+      <div class="row-title">Tip</div>
+      <div class="row-sub">Coolest / trailing edge</div>
+    </div>
+    <input type="color" id="colorBase" value="#ff1e00">
+  </div>
+
+  <button class="reset-btn" id="btnResetColors">Reset to Default</button>
+
+</div>
+
+<div class="content" id="panelBurst" style="display:none">
+
+  <div class="row">
+    <div class="row-label">
+      <div class="row-title">Click Burst</div>
+      <div class="row-sub">Explosion of particles on mouse click</div>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="toggleBurst2" checked>
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="section-head" id="headBurstFire">Fire &amp; Toxic</div>
+  <div id="burstGroupFire" class="burst-group"><div class="burst-group-body"></div></div>
+
+  <div class="section-head" id="headBurstPlasma">Plasma</div>
+  <div id="burstGroupPlasma" class="burst-group"><div class="burst-group-body"></div></div>
+
+  <div class="section-head" id="headBurstLightning">Lightning</div>
+  <div id="burstGroupLightning" class="burst-group"><div class="burst-group-body"></div></div>
+
+  <div class="section-head" id="headBurstIce">Ice</div>
+  <div id="burstGroupIce" class="burst-group"><div class="burst-group-body"></div></div>
+
+  <div class="section-head" id="headBurstSnow">Snow</div>
+  <div id="burstGroupSnow" class="burst-group"><div class="burst-group-body"></div></div>
+
+  <div class="section-head" id="headBurstGalaxy">Galaxy</div>
+  <div id="burstGroupGalaxy" class="burst-group"><div class="burst-group-body"></div></div>
+
+  <div class="section-head" id="headBurstBlood">Blood</div>
+  <div id="burstGroupBlood" class="burst-group"><div class="burst-group-body"></div></div>
+
+  <div class="section-head" id="headBurstConfetti">Confetti</div>
+  <div id="burstGroupConfetti" class="burst-group"><div class="burst-group-body"></div></div>
+
+  <button class="reset-btn" id="btnResetBurst">Reset All Burst Settings</button>
+
+</div>
+
+
+<div class="content" id="panelCursor" style="display:none">
+  <div class="section-head">Cursor Scheme</div>
+  <p style="color:#666;font-size:11px;margin:0 0 10px 0;line-height:1.6;">Upload a trail shape for each Windows cursor role. The trail switches automatically as your cursor changes. Unset slots use Normal Select.</p>
+  <div id="cursorSchemeList" class="cursor-scheme-list"></div>
+  <p id="cursorSchemeStatus" style="color:#666;font-size:11px;text-align:center;min-height:16px;margin-top:6px;"></p>
+  <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
+    <button class="reset-btn" id="btnAutoDetect" style="border-color:#2a4a2a;color:#4caf50;">Auto-detect from Windows Scheme</button>
+    <button class="reset-btn" id="btnClearAllSlots">Clear All Custom Slots</button>
+    <button class="reset-btn" id="btnDefaultCursor">Reset Normal Select to Default Arrow</button>
+  </div>
+</div>
+
+<div class="content" id="panelStyle" style="display:none">
+
+  <div class="section-head">Neon Strips</div>
+  <div class="color-row">
+    <div class="color-label">
+      <div class="row-title">Left Strip</div>
+      <div class="row-sub">Neon accent on the left edge</div>
+    </div>
+    <input type="color" id="colorStripL" value="#ff6a00">
+  </div>
+  <div class="color-row">
+    <div class="color-label">
+      <div class="row-title">Right Strip</div>
+      <div class="row-sub">Neon accent on the right edge</div>
+    </div>
+    <input type="color" id="colorStripR" value="#00bfff">
+  </div>
+
+  <div class="fx-row">
+    <div class="fx-head">
+      <span class="fx-name">Glow Intensity</span>
+      <span class="fx-val" id="valStripGlow">1.0</span>
+    </div>
+    <input type="range" id="sliderStripGlow" min="0" max="3" step="0.1" value="1">
+  </div>
+
+  <div class="row">
+    <div class="row-label">
+      <div class="row-title">Animated Pulse</div>
+      <div class="row-sub">Gently breathe the neon strips</div>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="toggleStripAnim" checked>
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="section-head">Accent Colour</div>
+  <div class="color-row">
+    <div class="color-label">
+      <div class="row-title">UI Accent</div>
+      <div class="row-sub">Active tabs, slider thumbs, values</div>
+    </div>
+    <input type="color" id="colorAccent" value="#ff6a00">
+  </div>
+
+  <div class="section-head">Performance</div>
+  <div class="row">
+    <div class="row-label">
+      <div class="row-title">Show FPS Counter</div>
+      <div class="row-sub">Display framerate on screen</div>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="toggleShowFPS">
+      <span class="slider"></span>
+    </label>
+  </div>
+  <div class="fx-row">
+    <div class="fx-head"><span class="fx-name">Target FPS</span><span class="fx-val" id="valFPS">60</span></div>
+    <input type="range" id="sliderFPS" min="15" max="165" step="5" value="60">
+  </div>
+  <div class="fx-row">
+    <div class="fx-head"><span class="fx-name">Max Particles</span><span class="fx-val" id="valParts">2000</span></div>
+    <input type="range" id="sliderParts" min="50" max="10000" step="50" value="2000">
+  </div>
+  <button class="reset-btn" id="btnResetPerf" style="margin-bottom:12px">Reset Performance</button>
+
+  <button class="reset-btn" id="btnResetStyle">Reset Style to Defaults</button>
+</div>
+
+<script>
+const { ipcRenderer } = require('electron');
+
+const togglePause   = document.getElementById('togglePause');
+const toggleStartup = document.getElementById('toggleStartup');
+const statusDot     = document.getElementById('statusDot');
+const statusLabel   = document.getElementById('statusLabel');
+
+// Sync initial state from main process
+ipcRenderer.invoke('get-state').then(state => {
+  togglePause.checked   = state.paused;
+  toggleStartup.checked = state.startWithWindows;
+  updateStatusUI(state.paused);
+});
+
+function updateStatusUI(paused) {
+  if (paused) {
+    statusDot.classList.add('paused');
+    statusLabel.textContent = 'Paused';
+  } else {
+    statusDot.classList.remove('paused');
+    statusLabel.textContent = 'Active';
+  }
+}
+
+togglePause.addEventListener('change', () => {
+  ipcRenderer.invoke('set-paused', togglePause.checked).then(newState => {
+    updateStatusUI(newState.paused);
+  });
+});
+
+toggleStartup.addEventListener('change', () => {
+  ipcRenderer.invoke('set-startup', toggleStartup.checked);
+});
+
+document.getElementById('btnClose').addEventListener('click', () => {
+  ipcRenderer.send('close-ui');
+});
+
+document.getElementById('btnRefresh').addEventListener('click', () => {
+  ipcRenderer.send('refresh-fire');
+});
+
+document.getElementById('btnQuit').addEventListener('click', () => {
+  ipcRenderer.send('quit-app');
+});
+
+// ── Click Burst toggle ────────────────────────────────────────
+const toggleBurst = document.getElementById('toggleBurst');
+ipcRenderer.invoke('get-misc').then(misc => {
+  if (misc) {
+    if (misc.burstEnabled !== undefined) toggleBurst.checked = misc.burstEnabled;
+    if (misc.hotkey) updateHotkeyDisplay(misc.hotkey);
+  }
+});
+toggleBurst.addEventListener('change', () => {
+  ipcRenderer.send('set-burst-enabled', toggleBurst.checked);
+  ipcRenderer.send('save-misc', { burstEnabled: toggleBurst.checked });
+});
+
+// ── Hotkey rebind ─────────────────────────────────────────────
+const hotkeyInput = document.getElementById('hotkeyInput');
+const DEFAULT_HOTKEY = 'Control+Alt+F';
+let listeningForKey = false;
+
+function updateHotkeyDisplay(combo) {
+  hotkeyInput.value = combo.replace(/\+/g, ' + ');
+  const parts = combo.split('+');
+  const hint = document.getElementById('hotkeyHint');
+  hint.innerHTML = 'Shortcut: ' + parts.map(k => `<kbd>${k}</kbd>`).join(' + ') + ' to pause / resume';
+}
+
+hotkeyInput.addEventListener('click', () => {
+  listeningForKey = true;
+  hotkeyInput.value = 'Press keys…';
+  hotkeyInput.style.borderColor = '#ff6a00';
+});
+
+hotkeyInput.addEventListener('blur', () => {
+  if (listeningForKey) {
+    listeningForKey = false;
+    hotkeyInput.style.borderColor = '#333';
+    ipcRenderer.invoke('get-misc').then(misc => {
+      updateHotkeyDisplay((misc && misc.hotkey) || DEFAULT_HOTKEY);
+    });
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (!listeningForKey) return;
+  e.preventDefault();
+  const mods = [];
+  if (e.ctrlKey)  mods.push('Control');
+  if (e.altKey)   mods.push('Alt');
+  if (e.shiftKey) mods.push('Shift');
+  if (e.metaKey)  mods.push('Super');
+  const key = e.key;
+  if (['Control','Alt','Shift','Meta'].includes(key)) return;
+  const combo = [...mods, key.length === 1 ? key.toUpperCase() : key].join('+');
+  listeningForKey = false;
+  hotkeyInput.style.borderColor = '#333';
+  updateHotkeyDisplay(combo);
+  ipcRenderer.invoke('set-hotkey', combo).then(ok => {
+    if (!ok) {
+      hotkeyInput.style.borderColor = '#f00';
+      setTimeout(() => { hotkeyInput.style.borderColor = '#333'; }, 1500);
+      ipcRenderer.invoke('get-misc').then(misc => updateHotkeyDisplay((misc && misc.hotkey) || DEFAULT_HOTKEY));
+    } else {
+      ipcRenderer.send('save-misc', { hotkey: combo });
+    }
+  });
+}, true);
+
+document.getElementById('btnClearHotkey').addEventListener('click', () => {
+  listeningForKey = false;
+  ipcRenderer.invoke('set-hotkey', DEFAULT_HOTKEY).then(() => {
+    updateHotkeyDisplay(DEFAULT_HOTKEY);
+    ipcRenderer.send('save-misc', { hotkey: DEFAULT_HOTKEY });
+  });
+});
+
+// Keep UI in sync when paused via shortcut or tray menu
+ipcRenderer.on('state-changed', (_, state) => {
+  togglePause.checked = state.paused;
+  updateStatusUI(state.paused);
+});
+
+// Tabs
+const panels  = {
+  Presets:  document.getElementById('panelPresets'),
+  Settings: document.getElementById('panelSettings'),
+  Colors:   document.getElementById('panelColors'),
+  Burst:    document.getElementById('panelBurst'),
+  Cursor:   document.getElementById('panelCursor'),
+  Style:    document.getElementById('panelStyle'),
+};
+const tabBtns = {
+  Presets:  document.getElementById('tabPresets'),
+  Settings: document.getElementById('tabSettings'),
+  Colors:   document.getElementById('tabColors'),
+  Burst:    document.getElementById('tabBurst'),
+  Cursor:   document.getElementById('tabCursor'),
+  Style:    document.getElementById('tabStyle'),
+};
+function showTab(name) {
+  for (const k in panels) {
+    panels[k].style.display = (k === name) ? '' : 'none';
+    tabBtns[k].classList.toggle('active', k === name);
+  }
+}
+tabBtns.Presets.addEventListener('click',  () => showTab('Presets'));
+tabBtns.Settings.addEventListener('click', () => showTab('Settings'));
+tabBtns.Colors.addEventListener('click',   () => showTab('Colors'));
+tabBtns.Burst.addEventListener('click',    () => showTab('Burst'));
+tabBtns.Cursor.addEventListener('click',   () => showTab('Cursor'));
+tabBtns.Style.addEventListener('click',    () => showTab('Style'));
+
+// ── Burst group visibility (show only the group for the active effect) ─────────
+const BURST_GROUP_EFFECT_MAP = {
+  fire: 'Fire', toxic: 'Fire',
+  plasma: 'Plasma', lightning: 'Lightning',
+  ice: 'Ice', snow: 'Snow', galaxy: 'Galaxy', blood: 'Blood', confetti: 'Confetti',
+  ghost: 'Plasma', ribbon: 'Plasma', particle: 'Plasma', nebula: 'Plasma',
+};
+const ALL_BURST_GROUPS = ['Fire','Plasma','Lightning','Ice','Snow','Galaxy','Blood','Confetti'];
+function updateBurstGroups(effectType) {
+  const active = BURST_GROUP_EFFECT_MAP[effectType] || 'Fire';
+  for (const g of ALL_BURST_GROUPS) {
+    const show = g === active;
+    document.getElementById('headBurst' + g).style.display = show ? '' : 'none';
+    document.getElementById('burstGroup' + g).style.display = show ? '' : 'none';
+  }
+}
+
+// ── Cursor Scheme ─────────────────────────────────────────────
+const CURSOR_SLOTS = [
+  { type: 'arrow',       name: 'Normal Select' },
+  { type: 'help',        name: 'Help Select' },
+  { type: 'appstarting', name: 'Working In Background' },
+  { type: 'wait',        name: 'Busy' },
+  { type: 'cross',       name: 'Precision Select' },
+  { type: 'ibeam',       name: 'Text Select' },
+  { type: 'pen',         name: 'Handwriting' },
+  { type: 'no',          name: 'Unavailable' },
+  { type: 'sizens',      name: 'Vertical Resize' },
+  { type: 'sizewe',      name: 'Horizontal Resize' },
+  { type: 'sizenwse',    name: 'Diagonal Resize \\' },
+  { type: 'sizenesw',    name: 'Diagonal Resize /' },
+  { type: 'sizeall',     name: 'Move' },
+  { type: 'uparrow',     name: 'Alternate Select' },
+  { type: 'hand',        name: 'Link Select' },
+  { type: 'pin',         name: 'Location Select' },
+  { type: 'person',      name: 'Person Select' },
+];
+
+let defaultCursorPts = null;
+let cursorScheme = {};
+const cursorSchemeStatus = document.getElementById('cursorSchemeStatus');
+
+ipcRenderer.invoke('get-default-cursor').then(pts => { defaultCursorPts = pts; });
+ipcRenderer.invoke('get-cursor-scheme').then(scheme => {
+  cursorScheme = scheme || {};
+  buildCursorSlots();
+});
+
+function ptsFromResult(result) {
+  return new Promise(resolve => {
+    if (!result || result.error || (!result.pts && result.type !== 'png')) { resolve(null); return; }
+    if (result.type === 'png') {
+      const img = new Image();
+      img.onload = () => {
+        const oc = document.createElement('canvas');
+        oc.width = img.width; oc.height = img.height;
+        const octx = oc.getContext('2d');
+        octx.drawImage(img, 0, 0);
+        const data = octx.getImageData(0, 0, img.width, img.height).data;
+        const hx = result.hx || 0, hy = result.hy || 0;
+        const pts = [];
+        for (let y = 0; y < img.height; y++)
+          for (let x = 0; x < img.width; x++)
+            if (data[(y * img.width + x) * 4 + 3] > 64)
+              pts.push({ dx: x - hx, dy: y - hy });
+        resolve(pts.length ? pts : null);
+      };
+      img.src = 'data:image/png;base64,' + result.data;
+    } else {
+      resolve(result.pts && result.pts.length ? result.pts : null);
+    }
+  });
+}
+
+function buildCursorSlots() {
+  const list = document.getElementById('cursorSchemeList');
+  list.innerHTML = '';
+  for (const slot of CURSOR_SLOTS) {
+    const hasCustom = !!cursorScheme[slot.type];
+    const row = document.createElement('div');
+    row.className = 'cursor-slot-row' + (hasCustom ? ' has-custom' : '');
+    row.innerHTML =
+      '<span class="cursor-slot-name">' + slot.name + '</span>' +
+      '<span class="cursor-slot-status' + (hasCustom ? ' custom' : '') + '">' + (hasCustom ? 'Custom' : '—') + '</span>' +
+      '<button class="cursor-slot-upload">Upload</button>' +
+      '<button class="cursor-slot-clear" style="' + (hasCustom ? '' : 'visibility:hidden') + '">×</button>';
+    row.querySelector('.cursor-slot-upload').addEventListener('click', async () => {
+      cursorSchemeStatus.textContent = 'Opening…';
+      const result = await ipcRenderer.invoke('open-cursor-dialog');
+      cursorSchemeStatus.textContent = '';
+      if (!result) return;
+      if (result.error) { cursorSchemeStatus.textContent = 'Error: ' + result.error; return; }
+      const pts = await ptsFromResult(result);
+      if (!pts) { cursorSchemeStatus.textContent = 'No visible pixels found.'; return; }
+      cursorScheme[slot.type] = pts;
+      ipcRenderer.send('set-cursor-slot', { type: slot.type, pts });
+      cursorSchemeStatus.textContent = slot.name + ' — ' + pts.length + ' spawn points saved';
+      setTimeout(() => { cursorSchemeStatus.textContent = ''; }, 2500);
+      buildCursorSlots();
+    });
+    row.querySelector('.cursor-slot-clear').addEventListener('click', () => {
+      delete cursorScheme[slot.type];
+      ipcRenderer.send('clear-cursor-slot', slot.type);
+      buildCursorSlots();
+    });
+    list.appendChild(row);
+  }
+}
+
+document.getElementById('btnAutoDetect').addEventListener('click', async () => {
+  cursorSchemeStatus.textContent = 'Detecting from Windows scheme…';
+  const detected = await ipcRenderer.invoke('auto-detect-cursor-scheme');
+  const count = Object.keys(detected).length;
+  if (!count) { cursorSchemeStatus.textContent = 'No cursor files found.'; return; }
+  Object.assign(cursorScheme, detected);
+  for (const [type, pts] of Object.entries(detected))
+    ipcRenderer.send('set-cursor-slot', { type, pts });
+  buildCursorSlots();
+  cursorSchemeStatus.textContent = count + ' slots loaded from your Windows scheme!';
+  setTimeout(() => { cursorSchemeStatus.textContent = ''; }, 3000);
+});
+
+document.getElementById('btnClearAllSlots').addEventListener('click', () => {
+  cursorScheme = {};
+  ipcRenderer.send('clear-all-cursor-slots');
+  buildCursorSlots();
+  cursorSchemeStatus.textContent = 'All slots cleared.';
+  setTimeout(() => { cursorSchemeStatus.textContent = ''; }, 2000);
+});
+
+document.getElementById('btnDefaultCursor').addEventListener('click', () => {
+  if (!defaultCursorPts) return;
+  delete cursorScheme['arrow'];
+  ipcRenderer.send('clear-cursor-slot', 'arrow');
+  ipcRenderer.send('set-cursor-shape', defaultCursorPts);
+  buildCursorSlots();
+  cursorSchemeStatus.textContent = 'Normal Select reset to default arrow.';
+  setTimeout(() => { cursorSchemeStatus.textContent = ''; }, 2000);
+});
+
+// ---------- Colour + effect controls, driven by a per-preset store ----------
+const colorTip    = document.getElementById('colorTip');
+const colorMid    = document.getElementById('colorMid');
+const colorBase   = document.getElementById('colorBase');
+const fxContainer = document.getElementById('fxContainer');
+const presetList  = document.getElementById('presetList');
+
+const DEFAULT_FX = { type: 'fire', size: 1, density: 1, spread: 0, opacity: 1, length: 1, rise: 1, glow: 1 };
+const PREFS_VERSION = 6;   // bump when preset defaults change so stale saves are rebuilt
+
+// Each effect type exposes only the controls that make sense for it (shared keys, own labels)
+const FX_SCHEMA = {
+  fire: [
+    { id: 'size',    name: 'Flame Size',    min: 0.1,  max: 6,   step: 0.05, dp: 2 },
+    { id: 'density', name: 'Density',       min: 0.1,  max: 6,   step: 0.1,  dp: 1 },
+    { id: 'length',  name: 'Flame Length',  min: 0.1,  max: 6,   step: 0.05, dp: 2 },
+    { id: 'rise',    name: 'Rise Speed',    min: 0,    max: 3,   step: 0.05, dp: 2 },
+    { id: 'spread',  name: 'Spread',        min: 0,    max: 40,  step: 1,    dp: 0 },
+    { id: 'opacity', name: 'Opacity',       min: 0.05, max: 1,   step: 0.05, dp: 2 },
+    { id: 'glow',    name: 'Glow Intensity',min: 0,    max: 2,   step: 0.05, dp: 2 },
+  ],
+  plasma: [
+    { id: 'size',    name: 'Glow Size',     min: 0.1,  max: 6,   step: 0.05, dp: 2 },
+    { id: 'density', name: 'Density',       min: 0.1,  max: 6,   step: 0.1,  dp: 1 },
+    { id: 'length',  name: 'Trail Length',  min: 0.1,  max: 6,   step: 0.05, dp: 2 },
+    { id: 'rise',    name: 'Flow Drift',    min: 0,    max: 3,   step: 0.05, dp: 2 },
+    { id: 'spread',  name: 'Spread',        min: 0,    max: 40,  step: 1,    dp: 0 },
+    { id: 'opacity', name: 'Opacity',       min: 0.05, max: 1,   step: 0.05, dp: 2 },
+    { id: 'glow',    name: 'Glow Intensity',min: 0,    max: 2,   step: 0.05, dp: 2 },
+  ],
+  ice: [
+    { id: 'size',    name: 'Crystal Size',  min: 0.1,  max: 6,   step: 0.05, dp: 2 },
+    { id: 'density', name: 'Density',       min: 0.1,  max: 6,   step: 0.1,  dp: 1 },
+    { id: 'length',  name: 'Trail Length',  min: 0.1,  max: 6,   step: 0.05, dp: 2 },
+    { id: 'rise',    name: 'Fall Speed',    min: 0,    max: 3,   step: 0.05, dp: 2 },
+    { id: 'spread',  name: 'Scatter',       min: 0,    max: 40,  step: 1,    dp: 0 },
+    { id: 'opacity', name: 'Opacity',       min: 0.05, max: 1,   step: 0.05, dp: 2 },
+    { id: 'glow',    name: 'Glow Intensity',min: 0,    max: 2,   step: 0.05, dp: 2 },
+  ],
+  lightning: [
+    { id: 'size',    name: 'Bolt Thickness', min: 0.2, max: 5,   step: 0.05, dp: 2 },
+    { id: 'density', name: 'Strands & Forks',min: 0.1, max: 5,   step: 0.1,  dp: 1 },
+    { id: 'length',  name: 'Fork Reach',     min: 0.1, max: 6,   step: 0.05, dp: 2 },
+    { id: 'spread',  name: 'Jaggedness',     min: 0,   max: 60,  step: 1,    dp: 0 },
+    { id: 'rise',    name: 'Orbit Size',     min: 0,   max: 4,   step: 0.05, dp: 2 },
+    { id: 'opacity', name: 'Opacity',        min: 0.05,max: 1,   step: 0.05, dp: 2 },
+    { id: 'glow',    name: 'Glow Intensity', min: 0,   max: 2,   step: 0.05, dp: 2 },
+  ],
+};
+FX_SCHEMA.toxic = FX_SCHEMA.fire;   // toxic = fire controls (drip rate follows Density)
+FX_SCHEMA.snow = [
+  { id: 'size',    name: 'Flake Size',    min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'density', name: 'Density',       min:0.1, max:6, step:0.1,  dp:1 },
+  { id: 'length',  name: 'Trail Length',  min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'rise',    name: 'Fall Speed',    min:0,   max:3, step:0.05, dp:2 },
+  { id: 'spread',  name: 'Scatter',       min:0,   max:40,step:1,    dp:0 },
+  { id: 'opacity', name: 'Opacity',       min:0.05,max:1, step:0.05, dp:2 },
+  { id: 'glow',    name: 'Glow Intensity',min:0,   max:2, step:0.05, dp:2 },
+];
+FX_SCHEMA.galaxy = [
+  { id: 'size',    name: 'Star Size',     min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'density', name: 'Density',       min:0.1, max:6, step:0.1,  dp:1 },
+  { id: 'length',  name: 'Trail Length',  min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'rise',    name: 'Drift Speed',   min:0,   max:3, step:0.05, dp:2 },
+  { id: 'spread',  name: 'Spread',        min:0,   max:40,step:1,    dp:0 },
+  { id: 'opacity', name: 'Opacity',       min:0.05,max:1, step:0.05, dp:2 },
+  { id: 'glow',    name: 'Glow Intensity',min:0,   max:2, step:0.05, dp:2 },
+];
+FX_SCHEMA.blood = [
+  { id: 'size',    name: 'Drop Size',     min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'density', name: 'Density',       min:0.1, max:6, step:0.1,  dp:1 },
+  { id: 'length',  name: 'Trail Length',  min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'rise',    name: 'Spatter Force', min:0,   max:3, step:0.05, dp:2 },
+  { id: 'spread',  name: 'Scatter',       min:0,   max:40,step:1,    dp:0 },
+  { id: 'opacity', name: 'Opacity',       min:0.05,max:1, step:0.05, dp:2 },
+  { id: 'glow',    name: 'Glow Intensity',min:0,   max:2, step:0.05, dp:2 },
+];
+FX_SCHEMA.confetti = [
+  { id: 'size',    name: 'Piece Size',    min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'density', name: 'Density',       min:0.1, max:6, step:0.1,  dp:1 },
+  { id: 'length',  name: 'Trail Length',  min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'rise',    name: 'Toss Force',    min:0,   max:3, step:0.05, dp:2 },
+  { id: 'spread',  name: 'Scatter',       min:0,   max:40,step:1,    dp:0 },
+  { id: 'opacity', name: 'Opacity',       min:0.05,max:1, step:0.05, dp:2 },
+  { id: 'glow',    name: 'Glow Intensity',min:0,   max:2, step:0.05, dp:2 },
+];
+FX_SCHEMA.ghost = [
+  { id: 'size',    name: 'Wisp Size',     min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'density', name: 'Density',       min:0.1, max:6, step:0.1,  dp:1 },
+  { id: 'length',  name: 'Fade Duration', min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'rise',    name: 'Drift Speed',   min:0,   max:3, step:0.05, dp:2 },
+  { id: 'spread',  name: 'Scatter',       min:0,   max:40,step:1,    dp:0 },
+  { id: 'opacity', name: 'Opacity',       min:0.05,max:1, step:0.05, dp:2 },
+  { id: 'glow',    name: 'Glow Intensity',min:0,   max:2, step:0.05, dp:2 },
+];
+FX_SCHEMA.ribbon = [
+  { id: 'size',    name: 'Ribbon Width',  min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'length',  name: 'Trail Length',  min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'spread',  name: 'Ribbon Gap',    min:0,   max:40,step:1,    dp:0 },
+  { id: 'opacity', name: 'Opacity',       min:0.05,max:1, step:0.05, dp:2 },
+  { id: 'glow',    name: 'Glow Intensity',min:0,   max:2, step:0.05, dp:2 },
+];
+FX_SCHEMA.particle = [
+  { id: 'size',    name: 'Shard Size',    min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'density', name: 'Density',       min:0.1, max:6, step:0.1,  dp:1 },
+  { id: 'length',  name: 'Fade Duration', min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'rise',    name: 'Velocity',      min:0,   max:3, step:0.05, dp:2 },
+  { id: 'spread',  name: 'Spread',        min:0,   max:40,step:1,    dp:0 },
+  { id: 'opacity', name: 'Opacity',       min:0.05,max:1, step:0.05, dp:2 },
+  { id: 'glow',    name: 'Glow Intensity',min:0,   max:2, step:0.05, dp:2 },
+];
+FX_SCHEMA.nebula = [
+  { id: 'size',    name: 'Dust Size',     min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'density', name: 'Density',       min:0.1, max:6, step:0.1,  dp:1 },
+  { id: 'length',  name: 'Fade Duration', min:0.1, max:6, step:0.05, dp:2 },
+  { id: 'rise',    name: 'Drift Speed',   min:0,   max:3, step:0.05, dp:2 },
+  { id: 'spread',  name: 'Scatter',       min:0,   max:40,step:1,    dp:0 },
+  { id: 'opacity', name: 'Opacity',       min:0.05,max:1, step:0.05, dp:2 },
+  { id: 'glow',    name: 'Glow Intensity',min:0,   max:2, step:0.05, dp:2 },
+];
+
+// Built-in presets — each defines its own default colours + effect values
+const PRESETS = [
+  { name: 'Classic Fire', type: 'fire',
+    colors: { tip: '#ffffff', mid: '#ff9500', base: '#ff1e00' },
+    fx: { size: 1,   density: 1,   spread: 10, opacity: 1,    length: 1,   rise: 1   } },
+  { name: 'Plasma', type: 'plasma',
+    colors: { tip: '#ffffff', mid: '#5ad1ff', base: '#0a3cff' },
+    fx: { size: 1.1, density: 1.1, spread: 12, opacity: 0.5, length: 1.0, rise: 1.0 } },
+  { name: 'Toxic', type: 'toxic',
+    colors: { tip: '#f2ffd6', mid: '#8aff00', base: '#0f9d00' },
+    fx: { size: 1,   density: 1.1, spread: 10, opacity: 1,    length: 1.1, rise: 1.1 } },
+  { name: 'Lightning', type: 'lightning',
+    colors: { tip: '#ffffff', mid: '#c9b8ff', base: '#6a3aff' },
+    fx: { size: 1,   density: 1,   spread: 18, opacity: 1,    length: 1.5, rise: 1   } },
+  { name: 'Ice', type: 'ice',
+    colors: { tip: '#ffffff', mid: '#aee9ff', base: '#2aa0ff' },
+    fx: { size: 1,   density: 1.2, spread: 18, opacity: 0.95, length: 1.6, rise: 1   } },
+  { name: 'Snow', type: 'snow',
+    colors: { tip: '#ffffff', mid: '#c4e8ff', base: '#6ab8f7' },
+    fx: { size: 1, density: 1.2, spread: 8,  opacity: 1,    length: 1.5, rise: 1,   glow: 1 } },
+  { name: 'Galaxy', type: 'galaxy',
+    colors: { tip: '#ffffff', mid: '#c080ff', base: '#4020a0' },
+    fx: { size: 1.2, density: 1,  spread: 15, opacity: 0.9,  length: 2,   rise: 0.5, glow: 1.2 } },
+  { name: 'Blood', type: 'blood',
+    colors: { tip: '#ff4040', mid: '#cc0000', base: '#550000' },
+    fx: { size: 1,   density: 1.2, spread: 10, opacity: 1,    length: 1.2, rise: 1.5, glow: 0.8 } },
+  { name: 'Confetti', type: 'confetti',
+    colors: { tip: '#ff0080', mid: '#ff8000', base: '#00ff80' },
+    fx: { size: 1,   density: 1.5, spread: 12, opacity: 1,    length: 1.2, rise: 1.5, glow: 1 } },
+  { name: 'Ghost', type: 'ghost',
+    colors: { tip: '#ffffff', mid: '#aaaaff', base: '#8800ff' },
+    fx: { size: 1.2, density: 1.5, spread: 12, opacity: 0.9, length: 2.5, rise: 0.4, glow: 1.5 } },
+  { name: 'Ribbon', type: 'ribbon',
+    colors: { tip: '#ffffff', mid: '#00ffcc', base: '#0044ff' },
+    fx: { size: 1.2, density: 1,   spread: 5,  opacity: 1,   length: 1.5, rise: 1,   glow: 1.5 } },
+  { name: 'Particle', type: 'particle',
+    colors: { tip: '#ffffff', mid: '#88ffff', base: '#00aaff' },
+    fx: { size: 1,   density: 1.5, spread: 8,  opacity: 1,   length: 0.8, rise: 1.2, glow: 1.2 } },
+  { name: 'Nebula', type: 'nebula',
+    colors: { tip: '#ffffff', mid: '#44ddff', base: '#220088' },
+    fx: { size: 1.5, density: 1.2, spread: 18, opacity: 0.9, length: 3,   rise: 0.35,glow: 2   } },
+];
+
+function builtin(p) {
+  return { colors: Object.assign({}, p.colors),
+           fx: Object.assign({}, DEFAULT_FX, p.fx, { type: p.type }) };
+}
+function builtinOf(name) { return builtin(PRESETS.find(x => x.name === name)); }
+
+// Each preset remembers its own (possibly tweaked) colours + fx
+let presetStore = {};
+PRESETS.forEach(p => { presetStore[p.name] = builtin(p); });
+let activePreset = PRESETS[0].name;
+let fxSettings   = Object.assign({}, DEFAULT_FX);   // mirror of the active preset's fx
+
+function savePrefs() {
+  ipcRenderer.send('set-prefs', { version: PREFS_VERSION, active: activePreset, store: presetStore });
+}
+
+// Push the active preset to the fire window and sync every control
+function applyActive() {
+  const cur = presetStore[activePreset];
+  colorTip.value  = cur.colors.tip;
+  colorMid.value  = cur.colors.mid;
+  colorBase.value = cur.colors.base;
+  ipcRenderer.send('set-colors', cur.colors);
+  fxSettings = Object.assign({}, DEFAULT_FX, cur.fx);
+  renderFx();
+  updateBurstGroups(fxSettings.type);
+  ipcRenderer.send('set-settings', fxSettings);
+  document.querySelectorAll('.preset-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.name === activePreset));
+}
+
+// ---- Colours (edits save into the active preset) ----
+function sendColors() {
+  const c = { tip: colorTip.value, mid: colorMid.value, base: colorBase.value };
+  presetStore[activePreset].colors = c;
+  ipcRenderer.send('set-colors', c);
+  savePrefs();
+}
+colorTip.addEventListener('input',  sendColors);
+colorMid.addEventListener('input',  sendColors);
+colorBase.addEventListener('input', sendColors);
+
+document.getElementById('btnResetColors').addEventListener('click', () => {
+  const c = builtinOf(activePreset).colors;
+  presetStore[activePreset].colors = c;
+  colorTip.value = c.tip; colorMid.value = c.mid; colorBase.value = c.base;
+  ipcRenderer.send('set-colors', c);
+  savePrefs();
+});
+
+// ---- Effect sliders (edits save into the active preset) ----
+function renderFx() {
+  fxContainer.innerHTML = '';
+  (FX_SCHEMA[fxSettings.type] || FX_SCHEMA.fire).forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'fx-row';
+    const matchBtn = f.id === 'spread'
+      ? '<button class="size-match-btn" title="Match Windows cursor size setting">match Windows</button>' : '';
+    row.innerHTML =
+      '<div class="fx-head"><span class="fx-name">' + f.name + '</span>' +
+      matchBtn + '<span class="fx-val"></span></div>' +
+      '<input type="range" min="' + f.min + '" max="' + f.max + '" step="' + f.step + '">';
+    const rng = row.querySelector('input');
+    const val = row.querySelector('.fx-val');
+    rng.value = fxSettings[f.id];
+    val.textContent = (+rng.value).toFixed(f.dp);
+    rng.addEventListener('input', () => {
+      fxSettings[f.id] = +rng.value;
+      val.textContent = (+rng.value).toFixed(f.dp);
+      presetStore[activePreset].fx = Object.assign({}, fxSettings);
+      ipcRenderer.send('set-settings', fxSettings);
+      savePrefs();
+    });
+    if (f.id === 'spread') {
+      row.querySelector('.size-match-btn').addEventListener('click', async () => {
+        const ratio = await ipcRenderer.invoke('get-windows-cursor-size');
+        if (ratio === null) return;
+        // Scale spread proportionally to cursor size: base spread 25 at 1x
+        const clamped = Math.min(f.max, Math.max(f.min, Math.round(25 * ratio)));
+        rng.value = clamped;
+        fxSettings[f.id] = clamped;
+        val.textContent = clamped.toFixed(f.dp);
+        presetStore[activePreset].fx = Object.assign({}, fxSettings);
+        ipcRenderer.send('set-settings', fxSettings);
+        savePrefs();
+      });
+    }
+    fxContainer.appendChild(row);
+  });
+}
+
+document.getElementById('btnResetFx').addEventListener('click', () => {
+  presetStore[activePreset].fx = builtinOf(activePreset).fx;
+  fxSettings = Object.assign({}, DEFAULT_FX, presetStore[activePreset].fx);
+  renderFx();
+  ipcRenderer.send('set-settings', fxSettings);
+  savePrefs();
+});
+
+// ---- Preset list ----
+PRESETS.forEach(p => {
+  const btn = document.createElement('button');
+  btn.className = 'preset-btn';
+  btn.dataset.name = p.name;
+  btn.innerHTML =
+    '<span class="preset-swatch" style="background:linear-gradient(135deg,' +
+      p.colors.tip + ',' + p.colors.mid + ',' + p.colors.base + ')"></span>' +
+    '<span class="preset-name">' + p.name + '</span>' +
+    '<span class="preset-type">' + p.type + '</span>';
+  btn.addEventListener('click', () => { activePreset = p.name; applyActive(); savePrefs(); });
+  presetList.appendChild(btn);
+});
+
+// ── Burst Settings Tab ────────────────────────────────────────────────────────
+const BURST_DEFAULTS = {
+  fireRadius:1, fireCount:1, fireSize:1, fireFade:1, fireOpacity:1,
+  plasmaRadius:1, plasmaCount:1, plasmaSize:1, plasmaFade:1, plasmaOpacity:1,
+  lightBurstRadius:1, lightBurstCount:1, lightBurstSize:1, lightBurstFade:1, lightBurstOpacity:1,
+  iceRadius:1, iceRings:5, iceWallH:1, iceGap:7, iceOpacity:1,
+  snowRadius:1, snowCount:1, snowSize:1, snowFade:1, snowOpacity:1,
+  galaxyRadius:1, galaxyCount:1, galaxySize:1, galaxyFade:1, galaxyOpacity:1,
+  bloodRadius:1, bloodCount:1, bloodSize:1, bloodFade:1, bloodOpacity:1,
+  confettiRadius:1, confettiCount:1, confettiSize:1, confettiFade:1, confettiOpacity:1,
+};
+
+const BURST_SCHEMA = [
+  { groupId: 'burstGroupFire', items: [
+    { id: 'fireRadius',  name: 'Ring Radius',     min:0.3,  max:3,   step:0.05, dp:2 },
+    { id: 'fireCount',   name: 'Particle Count',  min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'fireSize',    name: 'Particle Size',   min:0.2,  max:3,   step:0.05, dp:2 },
+    { id: 'fireFade',    name: 'Fade Speed',      min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'fireOpacity', name: 'Opacity',         min:0.05, max:1,   step:0.05, dp:2 },
+  ]},
+  { groupId: 'burstGroupPlasma', items: [
+    { id: 'plasmaRadius',  name: 'Ring Radius',    min:0.3,  max:3,   step:0.05, dp:2 },
+    { id: 'plasmaCount',   name: 'Particle Count', min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'plasmaSize',    name: 'Particle Size',  min:0.2,  max:3,   step:0.05, dp:2 },
+    { id: 'plasmaFade',    name: 'Fade Speed',     min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'plasmaOpacity', name: 'Opacity',        min:0.05, max:1,   step:0.05, dp:2 },
+  ]},
+  { groupId: 'burstGroupLightning', items: [
+    { id: 'lightBurstRadius',  name: 'Ring Radius',     min:0.3, max:3,  step:0.05, dp:2 },
+    { id: 'lightBurstCount',   name: 'Particle Count',  min:0.2, max:4,  step:0.05, dp:2 },
+    { id: 'lightBurstSize',    name: 'Particle Size',   min:0.2, max:3,  step:0.05, dp:2 },
+    { id: 'lightBurstFade',    name: 'Fade Speed',      min:0.2, max:4,  step:0.05, dp:2 },
+    { id: 'lightBurstOpacity', name: 'Opacity',         min:0.05,max:1,  step:0.05, dp:2 },
+  ]},
+  { groupId: 'burstGroupIce', items: [
+    { id: 'iceRadius',  name: 'Ring Radius',       min:0.3,  max:3,   step:0.05, dp:2 },
+    { id: 'iceRings',   name: 'Ring Count',        min:1,    max:10,  step:1,    dp:0 },
+    { id: 'iceWallH',   name: 'Wall Height',       min:0.2,  max:3,   step:0.05, dp:2 },
+    { id: 'iceGap',     name: 'Ring Gap (frames)', min:1,    max:20,  step:1,    dp:0 },
+    { id: 'iceOpacity', name: 'Opacity',           min:0.05, max:1,   step:0.05, dp:2 },
+  ]},
+  { groupId: 'burstGroupSnow', items: [
+    { id: 'snowRadius',  name: 'Ring Radius',     min:0.3,  max:3,   step:0.05, dp:2 },
+    { id: 'snowCount',   name: 'Particle Count',  min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'snowSize',    name: 'Particle Size',   min:0.2,  max:3,   step:0.05, dp:2 },
+    { id: 'snowFade',    name: 'Fade Speed',      min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'snowOpacity', name: 'Opacity',         min:0.05, max:1,   step:0.05, dp:2 },
+  ]},
+  { groupId: 'burstGroupGalaxy', items: [
+    { id: 'galaxyRadius',  name: 'Ring Radius',     min:0.3,  max:3,   step:0.05, dp:2 },
+    { id: 'galaxyCount',   name: 'Particle Count',  min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'galaxySize',    name: 'Particle Size',   min:0.2,  max:3,   step:0.05, dp:2 },
+    { id: 'galaxyFade',    name: 'Fade Speed',      min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'galaxyOpacity', name: 'Opacity',         min:0.05, max:1,   step:0.05, dp:2 },
+  ]},
+  { groupId: 'burstGroupBlood', items: [
+    { id: 'bloodRadius',  name: 'Ring Radius',     min:0.3,  max:3,   step:0.05, dp:2 },
+    { id: 'bloodCount',   name: 'Particle Count',  min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'bloodSize',    name: 'Particle Size',   min:0.2,  max:3,   step:0.05, dp:2 },
+    { id: 'bloodFade',    name: 'Fade Speed',      min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'bloodOpacity', name: 'Opacity',         min:0.05, max:1,   step:0.05, dp:2 },
+  ]},
+  { groupId: 'burstGroupConfetti', items: [
+    { id: 'confettiRadius',  name: 'Ring Radius',     min:0.3,  max:3,   step:0.05, dp:2 },
+    { id: 'confettiCount',   name: 'Particle Count',  min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'confettiSize',    name: 'Particle Size',   min:0.2,  max:3,   step:0.05, dp:2 },
+    { id: 'confettiFade',    name: 'Fade Speed',      min:0.2,  max:4,   step:0.05, dp:2 },
+    { id: 'confettiOpacity', name: 'Opacity',         min:0.05, max:1,   step:0.05, dp:2 },
+  ]},
+];
+
+let burstSettingsData = Object.assign({}, BURST_DEFAULTS);
+
+function saveBurstSettings() {
+  ipcRenderer.send('set-burst-settings', burstSettingsData);
+}
+
+function buildBurstSliders() {
+  for (const group of BURST_SCHEMA) {
+    const body = document.querySelector('#' + group.groupId + ' .burst-group-body');
+    body.innerHTML = '';
+    for (const f of group.items) {
+      const row = document.createElement('div');
+      row.className = 'fx-row';
+      row.innerHTML =
+        '<div class="fx-head"><span class="fx-name">' + f.name + '</span>' +
+        '<span class="fx-val"></span></div>' +
+        '<input type="range" min="' + f.min + '" max="' + f.max + '" step="' + f.step + '">';
+      const rng = row.querySelector('input');
+      const val = row.querySelector('.fx-val');
+      rng.value = burstSettingsData[f.id] !== undefined ? burstSettingsData[f.id] : BURST_DEFAULTS[f.id];
+      val.textContent = (+rng.value).toFixed(f.dp);
+      rng.addEventListener('input', () => {
+        burstSettingsData[f.id] = +rng.value;
+        val.textContent = (+rng.value).toFixed(f.dp);
+        saveBurstSettings();
+      });
+      body.appendChild(row);
+    }
+  }
+}
+
+// Sync Burst toggle with the one in Settings
+const toggleBurst2 = document.getElementById('toggleBurst2');
+toggleBurst2.addEventListener('change', () => {
+  toggleBurst.checked = toggleBurst2.checked;
+  ipcRenderer.send('set-burst-enabled', toggleBurst2.checked);
+  ipcRenderer.send('save-misc', { burstEnabled: toggleBurst2.checked });
+});
+// Keep both toggles in sync
+toggleBurst.addEventListener('change', () => {
+  toggleBurst2.checked = toggleBurst.checked;
+});
+
+document.getElementById('btnResetBurst').addEventListener('click', () => {
+  burstSettingsData = Object.assign({}, BURST_DEFAULTS);
+  buildBurstSliders();
+  saveBurstSettings();
+});
+
+// Load burst settings from main process, then build sliders
+ipcRenderer.invoke('get-burst-settings').then(saved => {
+  if (saved) burstSettingsData = Object.assign({}, BURST_DEFAULTS, saved);
+  buildBurstSliders();
+  // Sync burst toggle initial state
+  ipcRenderer.invoke('get-misc').then(misc => {
+    if (misc && misc.burstEnabled !== undefined) toggleBurst2.checked = misc.burstEnabled;
+  });
+});
+
+// ── Performance Tab ───────────────────────────────────────────────────────────
+const sliderFPS   = document.getElementById('sliderFPS');
+const sliderParts = document.getElementById('sliderParts');
+const valFPS      = document.getElementById('valFPS');
+const valParts    = document.getElementById('valParts');
+const toggleShowFPS = document.getElementById('toggleShowFPS');
+
+function sendPerf() {
+  ipcRenderer.send('set-perf', {
+    targetFPS:    +sliderFPS.value,
+    maxParticles: +sliderParts.value,
+    showFPS:      toggleShowFPS.checked,
+  });
+}
+sliderFPS.addEventListener('input', () => { valFPS.textContent = sliderFPS.value; sendPerf(); });
+sliderParts.addEventListener('input', () => { valParts.textContent = sliderParts.value; sendPerf(); });
+toggleShowFPS.addEventListener('change', sendPerf);
+document.getElementById('btnResetPerf').addEventListener('click', () => {
+  sliderFPS.value = 60; valFPS.textContent = '60';
+  sliderParts.value = 2000; valParts.textContent = '2000';
+  toggleShowFPS.checked = false;
+  sendPerf();
+});
+
+// ── Export / Import Presets ───────────────────────────────────────────────────
+const exportStatus = document.getElementById('exportStatus');
+document.getElementById('btnExportPresets').addEventListener('click', async () => {
+  exportStatus.textContent = 'Exporting…';
+  const result = await ipcRenderer.invoke('export-presets', { version: PREFS_VERSION, active: activePreset, store: presetStore });
+  exportStatus.textContent = result.ok ? 'Exported!' : result.canceled ? '' : 'Error: ' + result.error;
+  if (result.ok) setTimeout(() => { exportStatus.textContent = ''; }, 2000);
+});
+document.getElementById('btnImportPresets').addEventListener('click', async () => {
+  exportStatus.textContent = 'Importing…';
+  const result = await ipcRenderer.invoke('import-presets');
+  if (result.canceled) { exportStatus.textContent = ''; return; }
+  if (result.error)    { exportStatus.textContent = 'Error: ' + result.error; return; }
+  const d = result.data;
+  if (d && d.store) {
+    PRESETS.forEach(p => {
+      const s = d.store[p.name];
+      if (s) presetStore[p.name] = {
+        colors: Object.assign(builtin(p).colors, s.colors || {}),
+        fx:     Object.assign(builtin(p).fx,     s.fx     || {}),
+      };
+    });
+    if (d.active && presetStore[d.active]) { activePreset = d.active; applyActive(); savePrefs(); }
+    exportStatus.textContent = 'Imported!';
+    setTimeout(() => { exportStatus.textContent = ''; }, 2000);
+  } else {
+    exportStatus.textContent = 'Invalid file.';
+  }
+});
+
+// ── Style / Appearance ────────────────────────────────────────────────────────
+const STYLE_DEFAULTS = { stripL: '#ff6a00', stripR: '#00bfff', glow: 1, accent: '#ff6a00', animated: true };
+let stylePrefs = Object.assign({}, STYLE_DEFAULTS);
+try { stylePrefs = Object.assign({}, STYLE_DEFAULTS, JSON.parse(localStorage.getItem('firetrail-style') || '{}')); } catch {}
+
+function applyStyle(s) {
+  document.documentElement.style.setProperty('--accent',  s.accent);
+  document.documentElement.style.setProperty('--accent2', s.accent);
+  document.documentElement.style.setProperty('--strip-l', s.stripL);
+  document.documentElement.style.setProperty('--strip-r', s.stripR);
+  const g = s.glow;
+  const nL = document.getElementById('neonLeft');
+  const nR = document.getElementById('neonRight');
+  nL.style.background  = s.stripL;
+  nR.style.background  = s.stripR;
+  nL.style.boxShadow   = `0 0 ${10*g}px ${4*g}px ${s.stripL}`;
+  nR.style.boxShadow   = `0 0 ${10*g}px ${4*g}px ${s.stripR}`;
+  const anim = s.animated ? 'neon-pulse 2s ease-in-out infinite' : '';
+  nL.style.animation = anim;
+  nR.style.animation = s.animated ? 'neon-pulse 2.5s ease-in-out infinite' : '';
+}
+
+function saveStyle() {
+  localStorage.setItem('firetrail-style', JSON.stringify(stylePrefs));
+  applyStyle(stylePrefs);
+}
+
+const colorStripL    = document.getElementById('colorStripL');
+const colorStripR    = document.getElementById('colorStripR');
+const colorAccent    = document.getElementById('colorAccent');
+const sliderStripGlow = document.getElementById('sliderStripGlow');
+const valStripGlow   = document.getElementById('valStripGlow');
+const toggleStripAnim = document.getElementById('toggleStripAnim');
+
+colorStripL.value    = stylePrefs.stripL;
+colorStripR.value    = stylePrefs.stripR;
+colorAccent.value    = stylePrefs.accent;
+sliderStripGlow.value = stylePrefs.glow;
+valStripGlow.textContent = (+stylePrefs.glow).toFixed(1);
+toggleStripAnim.checked  = stylePrefs.animated;
+
+colorStripL.addEventListener('input',    () => { stylePrefs.stripL  = colorStripL.value;    saveStyle(); });
+colorStripR.addEventListener('input',    () => { stylePrefs.stripR  = colorStripR.value;    saveStyle(); });
+colorAccent.addEventListener('input',    () => { stylePrefs.accent  = colorAccent.value;    saveStyle(); });
+sliderStripGlow.addEventListener('input', () => {
+  stylePrefs.glow = +sliderStripGlow.value;
+  valStripGlow.textContent = (+sliderStripGlow.value).toFixed(1);
+  saveStyle();
+});
+toggleStripAnim.addEventListener('change', () => { stylePrefs.animated = toggleStripAnim.checked; saveStyle(); });
+document.getElementById('btnResetStyle').addEventListener('click', () => {
+  stylePrefs = Object.assign({}, STYLE_DEFAULTS);
+  colorStripL.value     = stylePrefs.stripL;
+  colorStripR.value     = stylePrefs.stripR;
+  colorAccent.value     = stylePrefs.accent;
+  sliderStripGlow.value = stylePrefs.glow;
+  valStripGlow.textContent = (+stylePrefs.glow).toFixed(1);
+  toggleStripAnim.checked  = stylePrefs.animated;
+  saveStyle();
+});
+
+applyStyle(stylePrefs);
+
+// ── Restore saved per-preset state, then show the active preset ────────────
+ipcRenderer.invoke('get-prefs').then(saved => {
+  if (saved && saved.version === PREFS_VERSION && saved.store) {
+    PRESETS.forEach(p => {
+      const s = saved.store[p.name];
+      if (s) presetStore[p.name] = {
+        colors: Object.assign(builtin(p).colors, s.colors || {}),
+        fx:     Object.assign(builtin(p).fx,     s.fx     || {}),
+      };
+    });
+    if (saved.active && presetStore[saved.active]) activePreset = saved.active;
+  }
+  applyActive();
+});
+</script>
+</body>
+</html>

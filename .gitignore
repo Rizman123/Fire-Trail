@@ -1,0 +1,9 @@
+node_modules/
+dist/
+app.asar
+*.asar
+out/
+.DS_Store
+Thumbs.db
+index.html
+website-backup/
